@@ -35,7 +35,7 @@ with onglets[1]:
 - **Distance** : grand cercle (haversine) entre un agent et l'établissement sélectionné le plus proche ; pas de temps de trajet.
 - **Rang moyen de sous-desserte** : moyenne simple de rangs centiles ; synthèse descriptive, sans pondération ni prétention causale.
 - **Phases de l'usage d'Internet** : seuils modifiables dans la page ; recul (< −seuil), stagnation (|Δ| ≤ seuil), accélération (Δ > Δ précédente + tolérance), rythme constant, progression ralentie.
-- **Recommandations** : critères C1–C4 ci-dessous ; priorité = nombre de critères remplis.
+- **Recommandations** : critères A–D ci-dessous ; priorité = nombre de critères remplis.
 """)
     st.dataframe(pd.DataFrame([{"Critère": k, "Libellé": R.CRITERES[k], "Règle": R.REGLES[k]} for k in R.CRITERES]),
                  hide_index=True, width="stretch")

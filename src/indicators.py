@@ -217,6 +217,31 @@ def bandes_distance(agents_f: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"bande": C.DIST_LABELS, "agents": b.values.astype(int), "part_pct": 100 * b.values / len(d)})
 
 
+def complementarite(t: pd.DataFrame, exclure_prefectures: tuple[str, ...] = C.PREFECTURES_GRAND_LOME) -> dict:
+    """Le réseau d'agents MM se substitue-t-il à l'offre formelle ou la suit-il ?
+
+    Densité d'agents (pour 10 000 hab., ratio des sommes) selon la densité d'établissements du territoire :
+    groupe « aucun établissement » puis terciles des territoires équipés. Corrélation de rang de Spearman
+    entre agents_10k et etab_100k, sur tous les territoires puis hors Grand Lomé (contrôle de l'effet urbain)."""
+    t = t[t.population > 0]
+
+    def dens(g: pd.DataFrame) -> float:
+        return 1e4 * g.agents.sum() / g.population.sum() if len(g) else np.nan
+
+    sans, avec = t[t.etablissements == 0], t[t.etablissements > 0].copy()
+    groupes = [("Aucun établissement", sans)]
+    if len(avec) >= 3:
+        avec["tercile"] = pd.qcut(avec.etab_100k.rank(method="first"), 3, labels=["Faible", "Moyenne", "Forte"])
+        groupes += [(f"Densité {q.lower()}", g) for q, g in avec.groupby("tercile", observed=True)]
+    grp = pd.DataFrame([{"groupe": n, "territoires": len(g), "population": int(g.population.sum()),
+                         "etab_100k": 1e5 * g.etablissements.sum() / g.population.sum() if len(g) else np.nan,
+                         "agents_10k": dens(g)} for n, g in groupes])
+    rho = lambda d: d.agents_10k.corr(d.etab_100k, method="spearman") if len(d) >= 5 else np.nan
+    hors = t[~t["prefecture" if "prefecture" in t else "territoire"].isin(exclure_prefectures)]
+    return {"groupes": grp, "rho": rho(t), "rho_hors_gl": rho(hors), "n": len(t), "n_hors_gl": len(hors),
+            "dens_sans": dens(sans), "dens_avec": dens(avec)}
+
+
 def synthese_nationale(agents_f: pd.DataFrame, fin_f: pd.DataFrame, pop_total: int) -> dict:
     return {
         "population": pop_total,

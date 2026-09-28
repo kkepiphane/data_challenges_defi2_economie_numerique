@@ -86,10 +86,26 @@ ralentie (seuils modifiables dans la page).
 
 | Critère | Libellé | Règle |
 |---|---|---|
-| C1 | Aucun établissement de dépôt/crédit observé | établissements (catégories et statuts sélectionnés) = 0 et agents MM > 0 |
-| C2 | Plus de 2× la référence nationale d'habitants par agent MM | habitants par agent > 2 × (population nationale ÷ agents nationaux, mêmes filtres) |
-| C3 | Distance médiane agent → établissement > 10 km | médiane des distances à vol d'oiseau des agents au plus proche établissement > 10 km |
-| C4 | Établissement(s) présent(s) mais ≥ 50 % des agents à > 5 km | établissements > 0 et part des agents à plus de 5 km ≥ 50 % |
+| A | Aucun établissement de dépôt/crédit observé | établissements (catégories et statuts sélectionnés) = 0 et agents MM > 0 |
+| B | Plus de 2× la référence nationale d'habitants par agent MM | habitants par agent > 2 × (population nationale ÷ agents nationaux, mêmes filtres) |
+| C | Distance médiane agent → établissement > 10 km | médiane des distances à vol d'oiseau des agents au plus proche établissement > 10 km |
+| D | Établissement(s) présent(s) mais ≥ 50 % des agents à > 5 km | établissements > 0 et part des agents à plus de 5 km ≥ 50 % |
+
+**Chiffrage des actions** : écart à la référence nationale du même périmètre. Agents à recruter = arrondi supérieur de
+(population ÷ habitants par agent national) − agents recensés ; pour un territoire sans établissement, « la moyenne nationale
+en donnerait N » = arrondi supérieur de (population ÷ habitants par établissement national). Ce sont des écarts mesurés, pas
+des prévisions : aucun coût ni effet économique n'est estimé.
+
+**Test de sensibilité des seuils** : les critères sont recalculés pour chaque combinaison de l'éloignement individuel
+(3/5/7 km), de la distance médiane (8/10/12 km)
+et du multiple de la référence (1,5/2/2,5). Dans 27
+combinaisons sur 27, les 11 communes de priorité 1 le restent toutes ; un multiple de 1,5 porte la liste
+à 13–15 communes.
+
+**Complémentarité ou substitution** : les communes équipées sont réparties en terciles d'établissements pour 100 000 hab. ;
+on compare la densité d'agents (agents ÷ population du groupe × 10 000) à celle des communes sans établissement, et l'on
+calcule la corrélation de rang de Spearman entre les deux densités, sur toutes les communes puis hors Grand Lomé
+(préfectures Golfe et Agoè-Nyivé) pour neutraliser l'effet urbain.
 
 ## 6. Résultats clés (périmètre par défaut)
 
@@ -102,7 +118,13 @@ ralentie (seuils modifiables dans la page).
 - 74,0 % des agents sont à moins de 2 km d'un établissement ; 15,2 % à plus de 5 km.
 - Écart régional : Savanes 18 746 hab./établissement contre
   Maritime 9 930.
+- Le mobile money complète l'offre formelle plus qu'il ne la remplace : 12,7 agents pour 10 000 hab. dans
+  les communes sans établissement contre 25,7 ailleurs ; de 13,5 à
+  38,2 du tercile le moins au plus équipé ; corrélation de rang 0,51
+  (116 communes), 0,45 hors Grand Lomé. Lecture descriptive, sans causalité.
 - Recommandations : 52 communes ciblées (11 en priorité 1) et 14 préfectures.
+  Écart en priorité 1 : 943 agents MM et au moins 9 points de
+  dépôt/crédit ; sur l'ensemble : 3 940 agents et 22 points.
 
 ## 7. Contrôles de qualité (47 contrôles, 45 conformes, 2 écarts documentés)
 

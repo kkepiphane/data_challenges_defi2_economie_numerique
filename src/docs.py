@@ -33,8 +33,12 @@ def generer() -> str:
     bm = I.phases_internet(T["internet_bm"]).set_index("annee")
     ctrl = T["controles"]
     b = I.bandes_distance(ag).set_index("bande")
-    rc = R.generer(com, "commune", nat["hab_par_agent"])
-    rp = R.generer(pref, "prefecture", nat["hab_par_agent"])
+    rc = R.generer(com, "commune", nat["hab_par_agent"], nat["hab_par_etab"])
+    rp = R.generer(pref, "prefecture", nat["hab_par_agent"], nat["hab_par_etab"])
+    comp = I.complementarite(com)
+    tables = {e: I.table_territoriale("commune", ag, fi, pop, f, seuil_km=e) for e in R.VARIANTES["eloignement_km"]}
+    sens = R.sensibilite(tables, "commune", nat["hab_par_agent"], nat["hab_par_etab"])
+    p1 = rc[rc.priorite == "Priorité 1"]
     hier = T["pop_hierarchie"]
     corr = T["pop_commune"][T["pop_commune"].correction.fillna("") != ""][["unite_commune", "libelle_source", "correction"]]
 
@@ -101,6 +105,22 @@ ralentie (seuils modifiables dans la page).
 
 {_table(pd.DataFrame([{"Critère": k, "Libellé": R.CRITERES[k], "Règle": R.REGLES[k]} for k in R.CRITERES]))}
 
+**Chiffrage des actions** : écart à la référence nationale du même périmètre. Agents à recruter = arrondi supérieur de
+(population ÷ habitants par agent national) − agents recensés ; pour un territoire sans établissement, « la moyenne nationale
+en donnerait N » = arrondi supérieur de (population ÷ habitants par établissement national). Ce sont des écarts mesurés, pas
+des prévisions : aucun coût ni effet économique n'est estimé.
+
+**Test de sensibilité des seuils** : les critères sont recalculés pour chaque combinaison de l'éloignement individuel
+({'/'.join(str(v) for v in R.VARIANTES['eloignement_km'])} km), de la distance médiane ({'/'.join(str(v) for v in R.VARIANTES['distance_km'])} km)
+et du multiple de la référence ({'/'.join(nombre(v, 1).replace(',0', '') for v in R.VARIANTES['multiple'])}). Dans {int((sens.conservees == sens.reference).sum())}
+combinaisons sur {len(sens)}, les {int(sens.reference.iloc[0])} communes de priorité 1 le restent toutes ; un multiple de 1,5 porte la liste
+à {int(sens[sens.multiple == 1.5].priorite_1.min())}–{int(sens[sens.multiple == 1.5].priorite_1.max())} communes.
+
+**Complémentarité ou substitution** : les communes équipées sont réparties en terciles d'établissements pour 100 000 hab. ;
+on compare la densité d'agents (agents ÷ population du groupe × 10 000) à celle des communes sans établissement, et l'on
+calcule la corrélation de rang de Spearman entre les deux densités, sur toutes les communes puis hors Grand Lomé
+(préfectures {' et '.join(C.PREFECTURES_GRAND_LOME)}) pour neutraliser l'effet urbain.
+
 ## 6. Résultats clés (périmètre par défaut)
 
 - Usage d'Internet : {nombre(bm.valeur_pct[2013])} % (2013) → {nombre(bm.valeur_pct[2022])} % (2022) ; plus forte hausse en
@@ -112,7 +132,13 @@ ralentie (seuils modifiables dans la page).
 - {pct(b.part_pct['< 2 km'])} des agents sont à moins de 2 km d'un établissement ; {pct(100 - b.part_pct[['< 2 km', '2–5 km']].sum())} à plus de 5 km.
 - Écart régional : {reg.loc[reg.hab_par_etab.idxmax(), 'territoire']} {entier(reg.hab_par_etab.max())} hab./établissement contre
   {reg.loc[reg.hab_par_etab.idxmin(), 'territoire']} {entier(reg.hab_par_etab.min())}.
+- Le mobile money complète l'offre formelle plus qu'il ne la remplace : {nombre(comp['dens_sans'])} agents pour 10 000 hab. dans
+  les communes sans établissement contre {nombre(comp['dens_avec'])} ailleurs ; de {nombre(comp['groupes'].agents_10k.iloc[1])} à
+  {nombre(comp['groupes'].agents_10k.iloc[-1])} du tercile le moins au plus équipé ; corrélation de rang {nombre(comp['rho'], 2)}
+  ({comp['n']} communes), {nombre(comp['rho_hors_gl'], 2)} hors Grand Lomé. Lecture descriptive, sans causalité.
 - Recommandations : {len(rc)} communes ciblées ({(rc.priorite == 'Priorité 1').sum()} en priorité 1) et {len(rp)} préfectures.
+  Écart en priorité 1 : {entier(p1.agents_manquants.sum())} agents MM et au moins {p1.criteres.str.contains('A').sum()} points de
+  dépôt/crédit ; sur l'ensemble : {entier(rc.agents_manquants.sum())} agents et {rc.criteres.str.contains('A').sum()} points.
 
 ## 7. Contrôles de qualité ({len(ctrl)} contrôles, {(ctrl.resultat == 'OK').sum()} conformes, {(ctrl.resultat != 'OK').sum()} écarts documentés)
 

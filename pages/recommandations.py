@@ -16,13 +16,13 @@ valeur_page("niv_reco", "Commune")
 valeur_page("prio_sel", ["Priorité 1", "Priorité 2", "Priorité 3"])
 niveau_lib = st.session_state.get("niv_reco") or "Commune"
 niveau = {"Commune": "commune", "Préfecture": "prefecture"}[niveau_lib]
-reco = R.generer(ctx.territoire(niveau), niveau, nat["hab_par_agent"])
+reco = R.generer(ctx.territoire(niveau), niveau, nat["hab_par_agent"], nat["hab_par_etab"])
 
 n1 = int((reco.priorite == "Priorité 1").sum()) if not reco.empty else 0
 ui.entete(
     "Recommandations",
-    f"{len(reco)} {niveau_lib.lower()}s ciblées, dont {n1} en priorité 1. Chaque action découle d'un constat mesuré ; "
-    "aucun objectif chiffré n'est avancé." if len(reco) else "Aucun territoire ne remplit les critères.",
+    f"{len(reco)} {niveau_lib.lower()}s ciblées, dont {n1} en priorité 1. Chaque action découle d'un constat mesuré et "
+    "se chiffre par l'écart à la référence nationale." if len(reco) else "Aucun territoire ne remplit les critères.",
     puces_filtres(f, geo=True, operateur=True, etablissements=True),
 )
 
@@ -36,8 +36,9 @@ with c3:
     with st.popover("Critères", icon=":material/rule:", width="stretch"):
         st.dataframe(pd.DataFrame([{"Critère": k, "Libellé": R.CRITERES[k], "Règle": R.REGLES[k]} for k in R.CRITERES]),
                      hide_index=True, width="stretch")
-        st.caption(f"Référence nationale : {entier(nat['hab_par_agent'])} habitants par agent. "
-                   "Priorité = nombre de critères remplis (3 → priorité 1).")
+        st.caption(f"Référence nationale : {entier(nat['hab_par_agent'])} habitants par agent, "
+                   f"{entier(nat['hab_par_etab'])} par établissement. Priorité = nombre de critères remplis (3 → priorité 1). "
+                   "Agents à recruter = arrondi supérieur de (population ÷ référence) − agents recensés : un écart mesuré, pas une prévision.")
 
 if reco.empty:
     ui.vide("Aucun territoire du périmètre ne remplit au moins un critère.", titre="Aucune recommandation")
@@ -47,7 +48,9 @@ r = reco[reco.priorite.isin(prio_sel or [])]
 ui.rangee_kpi([
     ui.kpi("Priorité 1", entier((reco.priorite == "Priorité 1").sum()), "3 critères remplis", ton="alert"),
     ui.kpi("Priorité 2", entier((reco.priorite == "Priorité 2").sum()), "2 critères remplis"),
-    ui.kpi("Priorité 3", entier((reco.priorite == "Priorité 3").sum()), "1 critère rempli"),
+    ui.kpi("Agents à recruter", entier(reco.agents_manquants.sum()),
+           f"{pct(100 * reco.agents_manquants.sum() / max(len(ctx.agents), 1))} du réseau · "
+           f"{entier(reco.criteres.str.contains('A').sum())} points formels à ouvrir", "Écart à la référence"),
     ui.kpi("Population concernée", entier(reco.population.sum()),
            f"{pct(100 * reco.population.sum() / max(ctx.pop_total, 1))} du périmètre", "RGPH-5", "2022"),
 ])
@@ -66,14 +69,14 @@ else:
             stats = (f'<div class="reco-stats"><span><b>{entier(x.population)}</b> hab.</span><span><b>{entier(x.agents)}</b> agents</span>'
                      f'<span><b>{entier(x.etablissements)}</b> établ.</span><span><b>{km(x.dist_mediane_km)}</b> méd.</span></div>')
             constats = "".join(f"<li>{ui.esc(c)}</li>" for c in x.constats_courts.split(" | "))
-            actions = "".join(f"<li>{ui.esc(a)}</li>" for a in x.actions_courtes.split(" | "))
+            actions = "".join(f"<li>{ui.esc(a)}</li>" for a in x.action_chiffree.split(" | "))
             with col:
                 st.html(
                     f'<div class="reco"><div class="reco-head"><div><div class="reco-terr">{ui.esc(x.territoire)}</div>'
                     f'<div class="reco-loc">{ui.esc(loc)}</div></div><span class="prio {p}">{x.priorite}</span></div>'
                     f'{stats}<div class="reco-row"><span class="k">Constats</span><ul>{constats}</ul></div>'
                     f'<div class="reco-row"><span class="k">Actions</span><ul>{actions}</ul></div>'
-                    f'<div class="reco-row"><span class="k">Indicateur de suivi</span>{ui.esc(x.suivi).capitalize()}</div></div>')
+                    f'<div class="reco-row"><span class="k">Cible</span>{ui.esc(x.cible.replace(" | ", " ; "))}</div></div>')
         st.write("")
 
 # --------------------------------------------------------------------------------------
@@ -99,7 +102,8 @@ st.write("")
 with ui.carte("table_reco"):
     ui.titre_carte("Liste complète", aide="Sources : RGPH-5 2022, géoportail PRISE 2021/22, géoportail (extraction 01/2025).")
     tab = r[["priorite", "territoire", "prefecture", "region", "population", "criteres_libelles", "probleme", "indicateurs",
-             "action", "impact", "sources"]].rename(columns={
+             "agents_manquants", "action", "impact", "sources"]].rename(columns={
+        "agents_manquants": "Agents à recruter",
         "priorite": "Priorité", "territoire": niveau_lib, "prefecture": "Préfecture", "region": "Région", "population": "Population",
         "criteres_libelles": "Critères remplis", "probleme": "Problème observé", "indicateurs": "Indicateurs",
         "action": "Action proposée", "impact": "Impact attendu", "sources": "Sources"})

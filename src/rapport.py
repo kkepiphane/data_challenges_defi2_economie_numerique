@@ -244,6 +244,9 @@ def etiquette_point(serie, idx: int, txt: str, taille=11, couleur=INK, position=
 
 def tableau(slide, x, y, w, h, entetes, lignes, largeurs, taille=10.5, taille_entete=10):
     t = slide.shapes.add_table(len(lignes) + 1, len(entetes), Inches(x), Inches(y), Inches(w), Inches(h)).table
+    t.rows[0].height = Inches(0.45)
+    for rg in list(t.rows)[1:]:
+        rg.height = Emu(int((Inches(h) - Inches(0.45)) / max(len(lignes), 1)))
     for j, lw in enumerate(largeurs):
         t.columns[j].width = Inches(lw)
     for i, rangee in enumerate([entetes] + lignes):
@@ -266,6 +269,12 @@ def tableau(slide, x, y, w, h, entetes, lignes, largeurs, taille=10.5, taille_en
                 r.font.bold = i == 0 or st.get("gras", False)
                 r.font.color.rgb = BLANC if i == 0 else st.get("couleur", INK)
     return t
+
+
+def _enchainer(txt: str) -> str:
+    """« A | B | C » → « A ; b ; c »."""
+    parts = txt.split(" | ")
+    return " ; ".join([parts[0]] + [q[:1].lower() + q[1:] for q in parts[1:]])
 
 
 def notes(slide, txt: str):
@@ -293,12 +302,15 @@ def calculs() -> dict:
     mm_seul = com[com.statut_couverture == I.STATUT_MM_SEUL].sort_values("population", ascending=False)
     bandes = I.bandes_distance(ag)
     cant = I.presence_canton(ag, fi, f)
-    reco_c = R.generer(com, "commune", nat["hab_par_agent"])
-    reco_p = R.generer(pref, "prefecture", nat["hab_par_agent"])
+    reco_c = R.generer(com, "commune", nat["hab_par_agent"], nat["hab_par_etab"])
+    reco_p = R.generer(pref, "prefecture", nat["hab_par_agent"], nat["hab_par_etab"])
     ctrl = T["controles"]
     s = bm.set_index("annee").valeur_pct
+    comp = I.complementarite(com)
+    tables = {e: I.table_territoriale("commune", ag, fi, pop, f, seuil_km=e) for e in R.VARIANTES["eloignement_km"]}
+    sens = R.sensibilite(tables, "commune", nat["hab_par_agent"], nat["hab_par_etab"])
     return dict(T=T, f=f, ag=ag, fi=fi, total=total, nat=nat, reg=reg, pref=pref, com=com, bm=bm, s=s, tel=tel, S=S, hhi=hhi,
-                mm_seul=mm_seul, bandes=bandes, cant=cant, reco_c=reco_c, reco_p=reco_p, ctrl=ctrl,
+                mm_seul=mm_seul, bandes=bandes, cant=cant, reco_c=reco_c, reco_p=reco_p, ctrl=ctrl, comp=comp, sens=sens,
                 avant=(s[2017] - s[2013]) / 4, apres=(s[2022] - s[2017]) / 5,
                 pic=bm.loc[bm.variation_pp.idxmax()])
 
@@ -374,38 +386,54 @@ def construire() -> Path:
     notes(sl, "Habitants par agent = population RGPH-5 2022 ÷ agents ; habitants par établissement = population ÷ établissements de "
               "dépôt/crédit ; agents par établissement = agents ÷ établissements.")
 
-    # ---------------------------------------------------------------- 3. Données et qualité
+    # ---------------------------------------------------------------- 3. Données, méthode et qualité
     sl = prs.slides.add_slide(vierge)
-    entete(sl, 3, "Données, périmètre et règles de qualité", "Huit fichiers sources, zéro valeur imputée",
-           "Seuls les fichiers de data/ et, faute de géométrie, les contours préfectoraux du Défi 1 sont mobilisés.")
-    lignes = [
-        ["Agents mobile money", "19 788 points GPS", "2021/22 (PRISE)", "Canton"],
-        ["Établissements financiers", "738 points GPS", "Non datée (extr. 2025)", "Canton"],
-        ["Population RGPH-5", "759 lignes (5 niveaux)", "2022", "Canton/quartier"],
-        ["Internet — Banque mondiale", "% de la population", "1960–2022", "National"],
-        ["Abonnés Internet, technologies", "25 indicateurs", "2013–2019", "National"],
-        ["Marché télécom (CA, parts…)", "10 indicateurs", "2013–2019", "National"],
-        ["Schémas des couches (2)", "46 et 107 champs décrits", "—", "—"],
-    ]
-    tableau(sl, 0.6, 2.3, 7.4, 3.9, ["Source", "Contenu", "Période", "Maille la plus fine"], lignes, [2.45, 2.05, 1.6, 1.3], taille=11)
     ctrl = K["ctrl"]
-    stats = [(f"{len(ctrl)}", f"contrôles automatiques rejoués à chaque exécution ({(ctrl.resultat == 'OK').sum()} conformes, "
-                               f"{(ctrl.resultat != 'OK').sum()} écarts documentés)"),
-             ("98,4 %", "des agents (99,2 % des établissements) situés dans la préfecture qu'ils déclarent"),
-             ("116", "unités communales appariées à la population (Danyi 1 + 2 fusionnées dans la source)"),
-             ("7 / 46", "champs du schéma agents présents dans le fichier (13 / 107 pour les établissements)")]
-    for i, (v, l) in enumerate(stats):
-        y = 2.3 + i * 0.98
-        texte(sl, 8.45, y, 1.45, 0.6, v, taille=26, gras=True, couleur=VERT)
-        texte(sl, 9.95, y + 0.05, 2.8, 0.9, l, taille=11.5, couleur=INK2)
-    boite(sl, 0.6, 6.35, 12.1, 0.52, fond=TEINTE)
-    texte(sl, 0.85, 6.4, 11.7, 0.42, [[("Jointure impossible : ", {"gras": True}),
-                                       ("population × canton (orthographes divergentes, quartiers du Grand Lomé) — ratios calculés aux "
-                                        "seuls niveaux région, préfecture, commune. ARPU exclu (unité incohérente).", {})]],
+    sens = K["sens"]
+    entete(sl, 3, "Données, périmètre et règles de qualité", "Des données sourcées, des indicateurs simples, des seuils testés",
+           f"8 fichiers de data/ (et les contours préfectoraux du Défi 1) ; aucune valeur imputée ; {len(ctrl)} contrôles automatiques, "
+           f"{(ctrl.resultat == 'OK').sum()} conformes.")
+    texte(sl, 0.6, 2.2, 4.3, 0.3, "Données", taille=13, gras=True, couleur=VERT_F)
+    tableau(sl, 0.6, 2.55, 4.3, 2.75, ["Source", "Contenu", "Période"], [
+        ["Agents mobile money", f"{entier(len(K['T']['agents']))} points GPS", "2021/22"],
+        ["Établissements financiers", f"{entier(len(K['T']['finance']))} points ({entier(nat['etablissements'])} dépôt/crédit)", "extr. 01/2025"],
+        ["Population RGPH-5", f"{len(K['com'])} communes, 39 préfectures", "2022"],
+        ["Internet (Banque mondiale)", "% de la population, national", "1960–2022"],
+        ["Séries télécoms", "abonnés, parts, CA, national", "2013–2019"],
+    ], [1.5, 1.85, 0.95], taille=10, taille_entete=10)
+    texte(sl, 0.6, 5.4, 4.3, 0.5, [[("98,4 % ", {"gras": True, "couleur": VERT}),
+                                    ("des agents situés dans la préfecture qu'ils déclarent ; ratios calculés aux niveaux commune, "
+                                     "préfecture, région (appariement population × canton non fiable).", {})]], taille=10.5, couleur=INK2)
+    texte(sl, 5.25, 2.2, 7.45, 0.3, "Indicateurs, critères de priorité et seuils", taille=13, gras=True, couleur=VERT_F)
+    ref = nat["hab_par_agent"]
+    tableau(sl, 5.25, 2.55, 7.45, 3.35, ["Indicateur", "Définition", "Seuil retenu"], [
+        [[("Habitants par point", {"gras": True})], "Population RGPH-5 2022 ÷ agents (ou établissements)",
+         f"Réf. nationale : {entier(ref)} / {entier(nat['hab_par_etab'])}"],
+        [[("Distance", {"gras": True})], "De chaque agent au 1er établissement, à vol d'oiseau",
+         f"Éloigné > {C.SEUIL_ELOIGNEMENT_KM} km ({pct(nat['part_eloignes_pct'], 0)} des agents)"],
+        [[("A · Aucun établissement", {"gras": True})], "Agents présents, aucun point de dépôt/crédit", "0 établissement"],
+        [[("B · Peu d'agents", {"gras": True})], "Habitants par agent très au-dessus de la référence",
+         f"> {nombre(R.MULTIPLE_REFERENCE, 0)} × réf. ({entier(R.MULTIPLE_REFERENCE * ref)})"],
+        [[("C · Éloignement", {"gras": True})], "Distance médiane des agents au 1er établissement", f"> {R.SEUIL_DISTANCE_KM} km"],
+        [[("D · Dispersion", {"gras": True})], "Établissement présent, agents majoritairement loin",
+         f"≥ {R.SEUIL_PART_ELOIGNES} % à > {C.SEUIL_ELOIGNEMENT_KM} km"],
+        [[("Priorité", {"gras": True})], "Nombre de critères A à D remplis", "3 → priorité 1"],
+        [[("Rang moyen (diap. 8)", {"gras": True})], "Moyenne des rangs centiles de 4 indicateurs", "Poids égaux"],
+    ], [1.95, 3.4, 2.1], taille=10, taille_entete=10)
+    stables = int((sens.conservees == sens.reference).sum())
+    boite(sl, 0.6, 6.05, 12.1, 0.82, fond=TEINTE)
+    texte(sl, 0.85, 6.1, 11.7, 0.72, [[("Seuils testés : ", {"gras": True, "couleur": VERT}),
+                                       (f"éloignement {'/'.join(str(v) for v in R.VARIANTES['eloignement_km'])} km, distance médiane "
+                                        f"{'/'.join(str(v) for v in R.VARIANTES['distance_km'])} km, multiple "
+                                        f"{'/'.join(nombre(v, 1).replace(',0', '') for v in R.VARIANTES['multiple'])} × : dans {stables} "
+                                        f"combinaisons sur {len(sens)}, les {int(sens.reference.iloc[0])} communes de priorité 1 le restent toutes. "
+                                        "La liste prioritaire ne tient pas à un choix de seuil.", {})]],
           taille=12, couleur=INK2, ancre=MSO_ANCHOR.MIDDLE)
-    pied(sl, "data/ (8 fichiers) · contours COD-AB OCHA via Défi 1 · journal : data_processed/controles_qualite.csv", 3)
-    notes(sl, "Dictionnaire de données et journal de qualité générés automatiquement : data_dictionary.md, data_processed/journal_qualite.csv. "
-              "La période PRISE 2021/22 provient de l'audit du catalogue du géoportail (Défi 1) ; les agents fournis y sont identiques.")
+    pied(sl, "data/ (8 fichiers) · contours COD-AB OCHA via Défi 1 · formules et 47 contrôles : methodologie_et_limites.md", 3)
+    notes(sl, "Chaîne : lecture brute → normalisation des noms → rattachement GPS à la préfecture (contrôle 98,4 %) → appariement à la "
+              "population communale RGPH-5 (116 unités, Danyi 1 + 2 fusionnées) → indicateurs. ARPU exclu (unité incohérente). "
+              "Test de sensibilité : les critères sont recalculés pour chaque combinaison des trois seuils ; « conservées » = communes "
+              "de priorité 1 de référence encore en priorité 1.")
 
     # ---------------------------------------------------------------- 4. Internet
     sl = prs.slides.add_slide(vierge)
@@ -457,7 +485,7 @@ def construire() -> Path:
     for i, (v, l) in enumerate([(f"{compact(ca[2019])} FCFA", "chiffre d'affaires 2019"),
                                 (pct(100 * inv[2019] / ca[2019]), "taux d'investissement 2019"),
                                 (entier(ftth[2019]), "abonnés fibre (FTTH) en 2019"),
-                                (compact(S("T abonnés Internet Fixe et Mobile (Toutes technologies)")[2019]), "abonnements Internet 2019")]):
+                                (nombre(S("Télédensité mobile GSM")[2019]), "abonnements mobiles pour 100 hab. (2019)")]):
         x = 0.6 + i * 3.05
         texte(sl, x, 6.12, 2.9, 0.45, v, taille=20, gras=True, couleur=VERT)
         texte(sl, x, 6.55, 2.9, 0.35, l, taille=11, couleur=INK2)
@@ -559,60 +587,98 @@ def construire() -> Path:
     rp = K["reco_p"]
     rc = K["reco_c"]
     p1 = rc[rc.priorite == "Priorité 1"]
-    entete(sl, 9, "Recommandations stratégiques ciblées",
-           f"{len(p1)} communes en priorité 1 : des déficits cumulés, trois leviers",
-           "Priorité = nombre de critères remplis parmi C1 aucun établissement · C2 peu d'agents · C3 distance > 10 km · C4 agents dispersés.")
-    sel = pd.concat([rp[rp.territoire == "Kpendjal"].assign(territoire="Préfecture de Kpendjal"),
-                     p1[p1.criteres.str.contains("C1")].head(2), p1[~p1.criteres.str.contains("C1")].head(1)]).head(4)
+    entete(sl, 9, "Recommandations stratégiques ciblées", "Quatre profils de déficit, quatre réponses chiffrées",
+           f"Chaque action est chiffrée par l'écart à la référence nationale : {entier(nat['hab_par_agent'])} habitants par agent MM, "
+           f"{entier(nat['hab_par_etab'])} par établissement.")
+    profils = [
+        ("Aucun établissement, peu d'agents", rp[rp.territoire == "Kpendjal"].assign(territoire="Préfecture de Kpendjal")),
+        ("Établissement présent mais lointain", p1[p1.criteres.str.contains("D")]),
+        ("Agents nombreux, aucun établissement", rc[rc.criteres.str.contains("A") & ~rc.criteres.str.contains("B")]),
+        ("Sous-densité d'agents en ville", rc[(rc.criteres == "B") & rc.prefecture.isin(C.PREFECTURES_GRAND_LOME)]),
+    ]
     lignes = []
-    for r in sel.itertuples():
-        ind = (f"{entier(r.population)} hab. · {entier(r.agents)} agents MM · {entier(r.etablissements)} établ. · "
-               f"distance médiane {km(r.dist_mediane_km)}")
-        lignes.append([[(r.territoire, {"gras": True})], r.constats_courts.replace(" | ", " · "), ind,
-                       r.actions_courtes.split(" | ")[0], "Suivi : " + r.suivi])
-    tableau(sl, 0.6, 2.2, 12.1, 3.7, ["Territoire", "Problème observé", "Indicateurs sources", "Action proposée", "Impact attendu"],
-            lignes, [1.8, 2.55, 2.55, 3.25, 1.95], taille=10.5)
-    boite(sl, 0.6, 6.05, 12.1, 0.82, fond=TEINTE)
-    texte(sl, 0.85, 6.1, 11.7, 0.72, [[("Leviers transverses : ", {"gras": True, "couleur": VERT}),
-                                       ("(1) adosser les agents MM à une IMF pour le dépôt et l'épargne ; (2) densifier les agents là où "
-                                        "l'on dépasse 2× la référence nationale d'habitants par agent ; (3) services financiers numériques "
-                                        "là où le premier établissement est à plus de 10 km. Aucun objectif chiffré.", {})]],
-          taille=11.5, couleur=INK2, ancre=MSO_ANCHOR.MIDDLE)
+    for profil, d in profils:
+        if d.empty:
+            continue
+        r = d.iloc[0]
+        situ = (f"{entier(r.population)} hab. · {entier(r.agents)} agents · {entier(r.etablissements)} établ. · "
+                f"distance médiane {km(r.dist_mediane_km)}")
+        lignes.append([[(r.territoire, {"gras": True})], profil, situ,
+                       _enchainer(r.action_chiffree), _enchainer(r.cible)])
+    tableau(sl, 0.6, 2.2, 12.1, 3.6, ["Territoire", "Profil", "Situation observée", "Action chiffrée", "Cible"],
+            lignes, [1.75, 1.85, 2.3, 3.9, 2.3], taille=10.5)
+    boite(sl, 0.6, 5.95, 12.1, 0.9, fond=TEINTE)
+    texte(sl, 0.85, 6.0, 11.7, 0.8, [[(f"Écart à combler en priorité 1 ({len(p1)} communes, {entier(p1.population.sum())} hab.) : ",
+                                       {"gras": True, "couleur": VERT}),
+                                      (f"{entier(p1.agents_manquants.sum())} agents MM de plus "
+                                       f"(+{pct(100 * p1.agents_manquants.sum() / nat['agents'])} du réseau national) et au moins "
+                                       f"{p1.criteres.str.contains('A').sum()} points de dépôt/crédit. Sur les {len(rc)} communes ciblées : "
+                                       f"{entier(rc.agents_manquants.sum())} agents et {rc.criteres.str.contains('A').sum()} points formels.", {})]],
+          taille=12, couleur=INK2, ancre=MSO_ANCHOR.MIDDLE)
     pied(sl, f"RGPH-5 2022 · PRISE 2021/22 · géoportail 01/2025. Liste complète ({len(rc)} communes, {len(rp)} préfectures) : "
              "tableau de bord, page Recommandations.", 9)
-    notes(sl, "Règles : C1 établissements = 0 et agents > 0 ; C2 habitants/agent > 2 × référence nationale (409) ; C3 distance médiane "
-              "> 10 km ; C4 établissements > 0 et ≥ 50 % des agents à > 5 km. Les impacts désignent l'indicateur à suivre ; "
-              "aucun effet n'est chiffré.")
+    notes(sl, f"Critères : A établissements = 0 et agents > 0 ; B habitants/agent > 2 × référence nationale ({entier(nat['hab_par_agent'])}) ; "
+              "C distance médiane > 10 km ; D établissements > 0 et ≥ 50 % des agents à > 5 km. Agents à recruter = "
+              "arrondi supérieur de (population ÷ référence nationale) − agents recensés ; « la moyenne nationale en donnerait N » = "
+              f"arrondi supérieur de (population ÷ {entier(nat['hab_par_etab'])}). Ce sont des écarts mesurés, pas des prévisions : "
+              "aucun coût ni effet économique n'est estimé.")
 
-    # ---------------------------------------------------------------- 10. Limites et conclusion
+    # ---------------------------------------------------------------- 10. Réponse, limites et conclusion
     sl = prs.slides.add_slide(vierge)
     bandeau(sl)
-    entete(sl, 10, "Limites des données et conclusion", "Le mobile money maille le pays ; l'offre formelle doit s'y adosser")
+    comp = K["comp"]
+    g = comp["groupes"]
+    sous_ref = int((mm.hab_par_agent > nat["hab_par_agent"]).sum())
+    tele = S("Télédensité mobile GSM")
+    ag = K["ag"]
+    deux_op = 100 * (ag.sert_togocom & ag.sert_moov).mean()
+    entete(sl, 10, "Réponse à la problématique, limites et conclusion",
+           "Le mobile money complète l'offre formelle plus qu'il ne la remplace",
+           f"Il est le seul accès pour {entier(mm.population.sum())} habitants, mais y est deux fois moins dense qu'ailleurs.")
+    texte(sl, 0.6, 2.2, 6.3, 0.3, "Agents MM pour 10 000 hab., selon la densité d'établissements de la commune", taille=12, gras=True)
+    cats = [f"{n.replace('Densité ', '').capitalize()} ({t})" for n, t in zip(g.groupe, g.territoires)]
+    ch = graphe(sl, XL_CHART_TYPE.COLUMN_CLUSTERED, 0.5, 2.5, 6.4, 2.3, cats,
+                {"Agents pour 10 000 hab.": [round(v, 1) for v in g.agents_10k]}, [TH.GREEN_700], legende=False)
+    for i, pt in enumerate(ch.plots[0].series[0].points):
+        pt.format.fill.solid()
+        pt.format.fill.fore_color.rgb = ROUGE if i == 0 else rgb(TH.RAMPE_VERTE[1 + i])
+    ch.plots[0].gap_width = 55
+    masquer_axe(ch.value_axis)
+    etiquettes(ch, [nombre(v) for v in g.agents_10k])
+    texte(sl, 0.6, 4.85, 6.3, 0.5, f"Entre parenthèses : nombre de communes. Corrélation de rang entre les deux densités : "
+          f"ρ = {nombre(comp['rho'], 2)} ({comp['n']} communes), {nombre(comp['rho_hors_gl'], 2)} hors Grand Lomé.", taille=10.5, couleur=MUTED)
     p1c = K["reco_c"][K["reco_c"].priorite == "Priorité 1"]
-    concl = [("1", f"L'usage d'Internet progresse vite ({nombre(s[2013])} % → {nombre(s[2022])} %), sur un marché mobile en duopole équilibré."),
-             ("2", f"Le réseau d'agents MM ({entier(nat['agents'])}) est {nombre(nat['agents_par_etab'], 0)} fois plus dense que celui des "
-                   f"établissements ; {len(mm)} communes n'ont que lui."),
-             ("3", f"Les {len(p1c)} communes de priorité 1 se situent en " + ", ".join(
-                 f"{r} ({n})" for r, n in p1c.region.value_counts().items()) + ".")]
-    for i, (n, t) in enumerate(concl):
-        y = 2.0 + i * 0.95
-        pastille(sl, 0.8, y, 0.48, VERT_F, n, taille=13)
-        texte(sl, 1.5, y + 0.02, 5.4, 0.9, t, taille=14, couleur=INK)
-    boite(sl, 7.3, 1.95, 5.4, 4.7, fond=rgb("#FBF4E6"), rayon=0.05, ligne=rgb("#EEDDBA"))
-    texte(sl, 7.6, 2.15, 4.9, 0.4, "Limites — données non disponibles", taille=15, gras=True, couleur=rgb("#8A5A0E"))
-    lim = ["Aucune date de collecte individuelle : pas d'évolution des points de service.",
-           "Ni transactions, ni comptes, ni genre des agents : l'usage réel du MM n'est pas mesuré.",
-           "Séries télécoms arrêtées en 2019 ; Internet national uniquement (pas de ventilation territoriale).",
-           "Absence dans les données ≠ absence réelle ; distances à vol d'oiseau.",
-           "Aucune analyse causale possible (pas de variable explicative)."]
-    texte(sl, 7.6, 2.7, 4.9, 3.8, [[("—  ", {"couleur": OR, "gras": True}), (l, {})] for l in lim], taille=12.5,
-          couleur=INK, espace_apres=7)
-    boite(sl, 0.8, 5.55, 6.1, 1.1, fond=TEINTE, rayon=0.06, ligne=LIGNE)
-    texte(sl, 1.05, 5.68, 5.6, 0.9, [[("Tableau de bord interactif : ", {"gras": True, "couleur": VERT_F}),
-                                     ("7 pages, filtres globaux (période, territoire, opérateur, catégorie, statut), cartes, "
-                                      "téléchargements CSV et fiche méthodologique — streamlit run app.py", {})]], taille=12.5, couleur=INK2)
-    pied(sl, "ensemble des fichiers de data/ ; méthode et contrôles : methodologie_et_limites.md, data_dictionary.md.", 10)
-    notes(sl, "Conclusion fondée exclusivement sur les indicateurs calculés ; les limites reprennent l'onglet « Analyses impossibles » du tableau de bord.")
+    concl = [
+        ("1", [("Là où il est seul, il compense : ", {"gras": True}),
+               (f"{len(mm)} communes ({entier(mm.population.sum())} hab.) n'ont que l'agent MM comme point d'accès financier.", {})]),
+        ("2", [("Mais faiblement : ", {"gras": True}),
+               (f"{nombre(comp['dens_sans'])} agents pour 10 000 hab. contre {nombre(comp['dens_avec'])} ailleurs ; "
+                f"{sous_ref} de ces {len(mm)} communes sont sous la référence nationale.", {})]),
+        ("3", [("Le socle dépasse Internet : ", {"gras": True}),
+               (f"{nombre(tele[2019])} abonnements mobiles pour 100 hab. contre {nombre(s[2019])} % d'internautes (2019) ; "
+                f"{pct(deux_op, 0)} des agents servent les deux opérateurs.", {})]),
+        ("4", [("L'accès reste fragile ", {"gras": True}),
+               (f"dans {len(p1c)} communes (" + ", ".join(f"{r} {n}" for r, n in p1c.region.value_counts().items())
+                + f") : écart de {entier(p1c.agents_manquants.sum())} agents et {p1c.criteres.str.contains('A').sum()} points formels.", {})]),
+    ]
+    for i, (n, runs) in enumerate(concl):
+        y = 2.2 + i * 0.8
+        pastille(sl, 7.3, y, 0.42, VERT_F, n, taille=12)
+        texte(sl, 7.9, y, 4.85, 0.78, [runs], taille=12.5, couleur=INK)
+    boite(sl, 0.6, 5.45, 12.1, 1.2, fond=rgb("#FBF4E6"), rayon=0.05, ligne=rgb("#EEDDBA"))
+    texte(sl, 0.85, 5.55, 3, 0.3, "Limites", taille=13, gras=True, couleur=rgb("#8A5A0E"))
+    lim = ["Photographie 2021/22 : pas d'évolution des points de service.",
+           "Ni transactions ni comptes : l'usage réel du MM n'est pas mesuré.",
+           "Internet national uniquement ; séries télécoms arrêtées en 2019.",
+           "Absence dans les données ≠ absence réelle ; corrélation ≠ causalité."]
+    for j in range(2):
+        texte(sl, 0.85 + j * 5.95, 5.9, 5.7, 0.9, [[("—  ", {"couleur": OR, "gras": True}), (l, {})] for l in lim[2 * j:2 * j + 2]],
+              taille=11.5, couleur=INK, espace_apres=4)
+    pied(sl, "ensemble des fichiers de data/ ; méthode : methodologie_et_limites.md. Tableau de bord interactif : streamlit run app.py.", 10)
+    notes(sl, "Communes équipées réparties en terciles d'établissements pour 100 000 hab. ; densité d'agents = agents ÷ population du "
+              "groupe × 10 000. ρ = corrélation de Spearman entre agents pour 10 000 hab. et établissements pour 100 000 hab. ; "
+              "hors Grand Lomé = sans les préfectures du Golfe et d'Agoè-Nyivé. Télédensité = abonnements (et non personnes), "
+              "multi-SIM possible. Lecture descriptive : les données ne permettent aucune conclusion causale.")
 
     C.OUTPUTS_DIR.mkdir(exist_ok=True)
     prs.save(SORTIE)

@@ -154,6 +154,7 @@ def dist_col(categorie: str, statut: str) -> str:
 DIST_BANDES = [0, 2, 5, 10, 20, float("inf")]
 DIST_LABELS = ["< 2 km", "2–5 km", "5–10 km", "10–20 km", "≥ 20 km"]
 SEUIL_ELOIGNEMENT_KM = 5
+PREFECTURES_GRAND_LOME = ("Golfe", "Agoè-Nyivé")
 
 ANNEE_MIN, ANNEE_MAX = 1990, 2023
 PERIODE_DEFAUT = (2000, 2023)
