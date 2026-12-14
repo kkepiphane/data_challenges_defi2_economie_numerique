@@ -12,7 +12,10 @@ from . import theme as T
 from .formatage import compact, entier, nombre
 
 CENTRE_TOGO = {"lat": 8.62, "lon": 0.95}
-STYLE_CARTE = "carto-positron"
+# Comme le défi 1 : fond blanc local (hors ligne, sans libellés étrangers), fond CARTO sans libellés en option
+STYLE_CARTE = "white-bg"
+STYLE_FOND_PLAN = "carto-positron-nolabels"  # internet requis
+LIGNE_REGION = "#4A4040"
 REMPLISSAGE = "rgba(67,56,202,0.06)"  # aire sous la série principale (indigo)
 
 
@@ -259,14 +262,14 @@ def _zoom(lat: pd.Series, lon: pd.Series, hauteur: int) -> tuple[dict, float]:
     return centre, float(min(12.5, max(base, base + math.log2(5.05 / etendue) - 0.25)))
 
 
-def carte(hauteur: int = 640, lat: pd.Series | None = None, lon: pd.Series | None = None) -> go.Figure:
+def carte(hauteur: int = 640, lat: pd.Series | None = None, lon: pd.Series | None = None, fond_plan: bool = False) -> go.Figure:
     fig = go.Figure()
     centre, zoom = _zoom(lat if lat is not None else pd.Series(dtype=float),
                          lon if lon is not None else pd.Series(dtype=float), hauteur)
     fig.update_layout(
-        map=dict(style=STYLE_CARTE, center=centre, zoom=zoom),
+        map=dict(style=STYLE_FOND_PLAN if fond_plan else STYLE_CARTE, center=centre, zoom=zoom),
         height=hauteur, margin=dict(l=0, r=0, t=0, b=0), paper_bgcolor="rgba(0,0,0,0)",
-        font=dict(family=T.FONT, size=12, color=T.INK_2),
+        font=dict(family=T.FONT, size=12, color=T.INK_2), separators=", ",
         hoverlabel=dict(bgcolor=T.SURFACE, bordercolor=T.LINE, font=dict(family=T.FONT, size=12, color=T.INK)),
         legend=dict(orientation="h", yanchor="top", y=0.99, xanchor="left", x=0.01, bgcolor="rgba(255,255,255,0.92)",
                     bordercolor=T.LINE, borderwidth=1, font=dict(size=12, color=T.INK), itemsizing="constant"),
@@ -281,8 +284,30 @@ def recadrer(fig: go.Figure, lat: pd.Series, lon: pd.Series, hauteur: int) -> No
     fig.update_layout(map=dict(center=centre, zoom=zoom), uirevision=f"{centre['lat']:.3f}|{centre['lon']:.3f}|{zoom:.2f}")
 
 
+def fond_territoire(fig: go.Figure, prefectures: dict | None) -> None:
+    """Préfectures en gris très clair : situe les points sur fond blanc (cartes sans choroplèthe)."""
+    if not prefectures:
+        return
+    ids = [f["properties"]["prefecture"] for f in prefectures["features"]]
+    fig.add_trace(go.Choroplethmap(geojson=prefectures, locations=ids, z=[0] * len(ids), featureidkey="properties.prefecture",
+                                   colorscale=[[0, T.SOFT], [1, T.SOFT]], showscale=False,
+                                   marker=dict(opacity=0.9, line=dict(color=T.AXIS, width=0.7)), hoverinfo="skip",
+                                   showlegend=False, name="Préfectures"))
+
+
+def contours_regions(fig: go.Figure, regions: dict | None) -> None:
+    """Contours régionaux par-dessus les préfectures, pour se repérer sans fond de plan (comme le défi 1)."""
+    if not regions:
+        return
+    ids = [f["properties"]["region"] for f in regions["features"]]
+    fig.add_trace(go.Choroplethmap(geojson=regions, locations=ids, z=[0] * len(ids), featureidkey="properties.region",
+                                   colorscale=[[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0)"]], showscale=False,
+                                   marker=dict(line=dict(color=LIGNE_REGION, width=1.6)), hoverinfo="skip",
+                                   showlegend=False, name="Régions"))
+
+
 def couche_choroplethe(fig: go.Figure, geojson: dict, df: pd.DataFrame, cle: str, valeur: str, titre: str,
-                       echelle: list[str], hover: list[str], opacite: float = 0.72, fmt_barre: str = ",.0f") -> None:
+                       echelle: list[str], hover: list[str], opacite: float = 0.95, fmt_barre: str = ",.0f") -> None:
     fig.add_trace(go.Choroplethmap(
         geojson=geojson, locations=df[cle], z=df[valeur], featureidkey=f"properties.{cle}",
         colorscale=[[i / (len(echelle) - 1), c] for i, c in enumerate(echelle)],

@@ -120,7 +120,8 @@ def controles_telecoms():
 def controles_services():
     return barre_controles(
         controle("Carte : affichage", segmented("sf-vue", ["Réseau financier", "Opérateurs", "Densité"], "Réseau financier")),
-        controle("Couches", dcc.Checklist(id="sf-couches", options=["Agents MM", "Établissements", "Population"],
+        controle("Couches", dcc.Checklist(id="sf-couches", options=["Agents MM", "Établissements", "Population",
+                                                                   "Fond de plan (internet)"],
                                           value=["Agents MM", "Établissements"], inline=True, className="checks")),
         controle("Répartition : niveau", segmented("sf-niveau", ["Région", "Préfecture", "Commune", "Canton"], "Préfecture")),
         controle("Liste", segmented("sf-liste", ["Établissements", "Agents mobile money"], "Établissements")),

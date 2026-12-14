@@ -95,8 +95,9 @@ Technologie : Python (Dash / Plotly), servi par **gunicorn** via [wsgi.py](wsgi.
   (ou `DASH_REQUESTS_PATHNAME_PREFIX` si le proxy retire le préfixe).
 - **Intégration dans le portail (iframe)** : même convention que le géoportail — `?header=false` masque la carte
   titre (le portail affiche la sienne) ; les filtres restent visibles (ex. `…/?header=false&vue=inclusion`).
-- L'image ne contient que l'application et `data_processed/` ; les cartes utilisent le fond CARTO (internet requis
-  côté navigateur).
+- L'image ne contient que l'application et `data_processed/`. Comme dans le défi 1, les cartes s'affichent sur fond
+  blanc avec les contours régionaux (sans internet) ; le fond CARTO sans libellés est une option de l'onglet
+  Services financiers (« Fond de plan (internet) »).
 
 ## Structure
 

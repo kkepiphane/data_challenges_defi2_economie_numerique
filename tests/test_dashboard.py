@@ -141,7 +141,8 @@ def test_onglets_toutes_combinaisons():
                 ("Réseau financier", ["Agents MM", "Établissements", "Population"], "Canton", "Agents mobile money", ""),
                 ("Opérateurs", ["Agents MM"], "Région", "Établissements", "lomé"),
                 ("Densité", ["Agents MM", "Établissements"], "Commune", "Établissements", "zzz-aucun"),
-                ("Réseau financier", [], "Préfecture", "Établissements", "")]],
+                ("Réseau financier", [], "Préfecture", "Établissements", ""),
+                ("Réseau financier", ["Agents MM", "Fond de plan (internet)"], "Préfecture", "Établissements", "")]],
             "inclusion": lambda: [cb("body-inclusion.children")("inclusion", *a, n, c, 40)
                                   for n in ("Région", "Préfecture", "Commune") for c in INDICATEURS_INCL],
             "recommandations": lambda: [cb("body-recommandations.children")("recommandations", *a, n, p)

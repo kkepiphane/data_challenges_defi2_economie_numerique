@@ -104,6 +104,7 @@ def vue_accueil(f: I.Filtres):
                 hovertext=[f"<b>{r.territoire}</b><br>Aucun établissement recensé<br>{entier(r.agents)} agents MM · "
                            f"{entier(r.population)} hab." for r in sans.itertuples()],
                 hovertemplate="%{hovertext}<extra></extra>", name="Aucun établissement"))
+        charts.contours_regions(fig, geo("regions"))
         if f.geo_actif and not ctx.agents_geo.empty:
             charts.recadrer(fig, ctx.agents_geo.lat, ctx.agents_geo.lon, 520)
         carte = card(titre_carte, graph(fig, "carte-habitants-etablissement"), sub=sous_carte, aide=aide_carte,
@@ -434,6 +435,7 @@ def vue_telecoms(f: I.Filtres, section: str = "Concurrence", famille: str | None
 
 # ══ Services financiers ═══════════════════════════════════════════════════════════════════
 
+FOND_PLAN = "Fond de plan (internet)"
 NIVEAUX_REP = {"Région": "region", "Préfecture": "prefecture", "Commune": "commune", "Canton": "canton"}
 
 
@@ -467,10 +469,13 @@ def vue_services(f: I.Filtres, vue: str = "Réseau financier", couches=("Agents 
 
     # Carte multicouche
     gj = geo("prefectures")
+    fond_plan = FOND_PLAN in couches
     fig = charts.carte(hauteur=640, lat=pd.concat([ag.lat, fi.lat]) if f.geo_actif else None,
-                       lon=pd.concat([ag.lon, fi.lon]) if f.geo_actif else None)
+                       lon=pd.concat([ag.lon, fi.lon]) if f.geo_actif else None, fond_plan=fond_plan)
     rien = True
     notes = []
+    if "Population" not in couches and not fond_plan:
+        charts.fond_territoire(fig, gj)
     if "Population" in couches:
         if gj is None:
             notes.append("Contours préfectoraux absents : couche population indisponible.")
@@ -480,8 +485,9 @@ def vue_services(f: I.Filtres, vue: str = "Réseau financier", couches=("Agents 
             pp_ = pp_ if per is None else pp_[pp_.prefecture.isin(per)]
             charts.couche_choroplethe(fig, gj, pp_, "prefecture", "population", "Population 2022", T.RAMPE_SABLE,
                                       [f"<b>{r.prefecture}</b> ({r.region})<br>Population 2022 : {entier(r.population)}"
-                                       for r in pp_.itertuples()], opacite=0.6)
+                                       for r in pp_.itertuples()], opacite=0.6 if fond_plan else 0.95)
             rien = False
+    charts.contours_regions(fig, geo("regions"))
     if "Agents MM" in couches and not ag.empty:
         rien = False
         hov = ("<b>Agent MM</b> · " + ag.classe_operateur + "<br>" + ag.commune + " — " + ag.canton
@@ -514,6 +520,7 @@ def vue_services(f: I.Filtres, vue: str = "Réseau financier", couches=("Agents 
     notes.append("Agents : géoportail PRISE 2021/22. Établissements : géoportail, extraction 01/2025."
                  + (" En vue « Opérateurs », les établissements sont masqués." if vue == "Opérateurs" else "")
                  + (" Zones indigo : concentration des agents MM ; points noirs : établissements." if vue == "Densité" else ""))
+    couches = [c for c in couches if c != FOND_PLAN]
     carte = card("Points de service", vide("Activez une couche ou élargissez les filtres.", titre="Carte vide") if rien
                  else graph(fig, "carte-points-de-service"), source(" ".join(notes)),
                  sub=f"Affichage : {vue.lower()} · couches : {', '.join(couches) or 'aucune'}.")
@@ -666,6 +673,8 @@ def vue_inclusion(f: I.Filtres, niveau_lib: str = "Préfecture", critere: str = 
         ag = ctx.agents_geo.merge(t[["territoire", "statut_couverture"]], left_on="unite_commune", right_on="territoire",
                                   how="inner")
         fig = charts.carte(hauteur=560, lat=ag.lat if f.geo_actif else None, lon=ag.lon if f.geo_actif else None)
+        charts.fond_territoire(fig, geo("prefectures"))
+        charts.contours_regions(fig, geo("regions"))
         for stt, coul, lib, taille, op in [(I.STATUT_MM_ET_ETAB, "#A7B3AE", "Commune avec établissement", 4, 0.35),
                                            (I.STATUT_MM_SEUL, T.CRITIQUE, "Commune sans établissement", 5, 0.9)]:
             sub = ag[ag.statut_couverture == stt]
@@ -700,6 +709,8 @@ def vue_inclusion(f: I.Filtres, niveau_lib: str = "Préfecture", critere: str = 
                 hovertext=[f"<b>{r.territoire}</b><br>Aucun établissement recensé<br>{entier(r.agents)} agents MM · "
                            f"{entier(r.population)} hab." for r in vides.itertuples()],
                 hovertemplate="%{hovertext}<extra></extra>"))
+        if niveau == "prefecture":
+            charts.contours_regions(fig, geo("regions"))
         if f.geo_actif and not ctx.agents_geo.empty:
             charts.recadrer(fig, ctx.agents_geo.lat, ctx.agents_geo.lon, 560)
         carte = card(INDICATEURS_INCL[critere], graph(fig, "carte-inclusion"), sub=sous_c, aide=aide_c)
