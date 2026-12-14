@@ -13,9 +13,6 @@ venv/
 env/
 .env
 
-# Streamlit : secrets locaux uniquement (config.toml est versionné)
-.streamlit/secrets.toml
-
 # Outils locaux
 .claude/
 .vscode/

@@ -11,8 +11,8 @@ from . import config as C
 
 ARCHIVE = C.OUTPUTS_DIR / "dashboard_inclusion_togo.zip"
 RACINE_ZIP = "dashboard_inclusion_togo"
-INCLURE = ["app.py", "README.md", "requirements.txt", "data_dictionary.md", "methodologie_et_limites.md"]
-DOSSIERS = ["pages", "src", "assets", "data", "data_processed", "tests", ".streamlit"]
+INCLURE = ["app.py", "wsgi.py", "Dockerfile", ".dockerignore", "README.md", "requirements.txt", "data_dictionary.md", "methodologie_et_limites.md"]
+DOSSIERS = ["src", "assets", "data", "data_processed", "tests"]
 DOCS = ["README.md", "requirements.txt", "data_dictionary.md", "methodologie_et_limites.md"]
 
 

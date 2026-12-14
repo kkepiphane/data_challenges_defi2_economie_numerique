@@ -95,7 +95,7 @@ aucun n'est saisi à la main.
 {_table(pd.DataFrame([{"Indicateur": I.LIBELLES.get(k, k), "Formule": v} for k, v in I.FORMULES.items()]))}
 
 Périmètre par défaut : établissements de **dépôt et de crédit** (banques, micro-finance, mutuelles), statuts « en activité » et
-« non renseigné » ; tous les agents (y compris opérateur non renseigné). Tous ces choix sont modifiables dans la barre latérale.
+« non renseigné » ; tous les agents (y compris opérateur non renseigné). Tous ces choix sont modifiables dans la barre de filtres.
 
 **Phases de l'usage d'Internet** : recul si variation < −0,25 pt ; stagnation si |variation| ≤ 0,25 pt ; accélération si
 variation > variation précédente + 0,1 pt ; rythme constant si l'écart à la variation précédente ≤ 0,1 pt ; sinon progression
@@ -144,8 +144,9 @@ calcule la corrélation de rang de Spearman entre les deux densités, sur toutes
 
 {_table(ctrl.rename(columns={"domaine": "Domaine", "controle": "Contrôle", "resultat": "Résultat", "detail": "Détail"}))}
 
-Tests applicatifs : `python tests/test_app.py` exécute les 7 pages pour 12 combinaisons de filtres extrêmes
-(sélection vide, préfecture sans établissement, commune fusionnée, période hors séries…) — 84 exécutions sans erreur.
+Tests applicatifs : `python -m pytest` exécute les 7 onglets pour 12 combinaisons de filtres extrêmes
+(sélection vide, préfecture sans établissement, commune fusionnée, période hors séries…) et vérifie la réinitialisation,
+les liens directs, les exports et les valeurs de référence.
 
 ## 8. Limites et analyses impossibles
 

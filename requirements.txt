@@ -1,8 +1,9 @@
-# --- Tableau de bord (suffisant pour `streamlit run app.py`) ---------------------------
-streamlit>=1.50
-pandas>=2.2
-numpy>=1.26
-plotly>=6.0
+# --- Tableau de bord (python app.py ; en ligne : gunicorn wsgi:server) ----------------
+dash>=4.0,<5
+plotly>=6.0,<8
+pandas>=2.2,<4
+numpy>=1.26,<3
+gunicorn>=22,<24; platform_system != "Windows"
 
 # --- Chaîne de préparation et rapport (python -m src.pipeline / python -m src.rapport) -
 geopandas>=1.0

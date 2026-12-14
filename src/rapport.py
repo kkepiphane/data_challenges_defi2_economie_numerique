@@ -674,7 +674,7 @@ def construire() -> Path:
     for j in range(2):
         texte(sl, 0.85 + j * 5.95, 5.9, 5.7, 0.9, [[("—  ", {"couleur": OR, "gras": True}), (l, {})] for l in lim[2 * j:2 * j + 2]],
               taille=11.5, couleur=INK, espace_apres=4)
-    pied(sl, "ensemble des fichiers de data/ ; méthode : methodologie_et_limites.md. Tableau de bord interactif : streamlit run app.py.", 10)
+    pied(sl, "ensemble des fichiers de data/ ; méthode : methodologie_et_limites.md. Tableau de bord interactif : python app.py.", 10)
     notes(sl, "Communes équipées réparties en terciles d'établissements pour 100 000 hab. ; densité d'agents = agents ÷ population du "
               "groupe × 10 000. ρ = corrélation de Spearman entre agents pour 10 000 hab. et établissements pour 100 000 hab. ; "
               "hors Grand Lomé = sans les préfectures du Golfe et d'Agoè-Nyivé. Télédensité = abonnements (et non personnes), "

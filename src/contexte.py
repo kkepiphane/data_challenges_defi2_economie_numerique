@@ -1,40 +1,38 @@
-"""Données chargées une fois (st.cache_data) et vues filtrées partagées par les pages."""
+"""Données chargées une fois (cache mémoire) et vues filtrées partagées par les onglets du tableau de bord."""
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 import pandas as pd
-import streamlit as st
 
-from . import config as C
 from . import data as D
 from . import indicators as I
-from .etat import filtres_courants
 
 
-@st.cache_data(show_spinner="Chargement des données…")
+@lru_cache(maxsize=1)
 def tables() -> dict[str, pd.DataFrame]:
     return D.charger_tout()
 
 
-@st.cache_data(show_spinner=False)
+@lru_cache(maxsize=4)
 def geo(cle: str) -> dict | None:
     return D.lire_geo(cle)
 
 
-@st.cache_data(show_spinner=False, max_entries=64)
+@lru_cache(maxsize=64)
 def agents_filtres(operateurs: tuple, inclure_nr: bool, categories: tuple, statuts: tuple) -> pd.DataFrame:
     f = I.Filtres(operateurs=operateurs, inclure_op_nr=inclure_nr, categories=categories, statuts=statuts)
     return I.filtrer_agents(tables()["agents"], f)
 
 
-@st.cache_data(show_spinner=False, max_entries=64)
+@lru_cache(maxsize=64)
 def finance_filtree(categories: tuple, statuts: tuple) -> pd.DataFrame:
     f = I.Filtres(categories=categories, statuts=statuts)
     return I.filtrer_finance(tables()["finance"], f)
 
 
-@st.cache_data(show_spinner=False, max_entries=128)
+@lru_cache(maxsize=128)
 def table_territoriale(niveau: str, f: I.Filtres) -> pd.DataFrame:
     ag = agents_filtres(f.operateurs, f.inclure_op_nr, f.categories, f.statuts)
     fi = finance_filtree(f.categories, f.statuts)
@@ -59,8 +57,8 @@ class Contexte:
         return table_territoriale(niveau, self.f)
 
 
-def contexte() -> Contexte:
-    f = filtres_courants()
+@lru_cache(maxsize=64)
+def contexte(f: I.Filtres) -> Contexte:
     T = tables()
     ag = agents_filtres(f.operateurs, f.inclure_op_nr, f.categories, f.statuts)
     fi = finance_filtree(f.categories, f.statuts)
@@ -71,19 +69,19 @@ def contexte() -> Contexte:
                     pop_total=pop_total)
 
 
-def puces_filtres(f: I.Filtres, periode: bool | str = False, geo: bool = False, operateur: bool = False,
-                  etablissements: bool = False, note_na: str = "") -> list[tuple[str, str, bool]]:
-    """Filtres à rappeler sous le titre : uniquement ceux qui s'appliquent à la page et diffèrent des valeurs par défaut."""
+def puces_filtres(f: I.Filtres, periode: bool = False, geo: bool = False, operateur: bool = False,
+                  etablissements: bool = False) -> list[tuple[str, str]]:
+    """Filtres à rappeler en tête d'onglet : uniquement ceux qui s'y appliquent et diffèrent des valeurs par défaut."""
     d = I.Filtres()
     p = []
-    if periode is True and tuple(f.periode) != tuple(d.periode):
-        p.append(("Période", f"{f.periode[0]}–{f.periode[1]}", True))
+    if periode and tuple(f.periode) != tuple(d.periode):
+        p.append(("Période", f"{f.periode[0]}–{f.periode[1]}"))
     if geo and f.geo_actif:
-        p.append(("Territoire", f.libelle_geo(), True))
+        p.append(("Territoire", f.libelle_geo()))
     if operateur and (tuple(f.operateurs) != tuple(d.operateurs) or f.inclure_op_nr != d.inclure_op_nr):
-        p.append(("Opérateurs", ", ".join(f.operateurs) or "aucun", True))
+        p.append(("Opérateurs", ", ".join([*f.operateurs, *(["non renseigné"] if f.inclure_op_nr else [])]) or "aucun"))
     if etablissements and tuple(f.categories) != tuple(d.categories):
-        p.append(("Établissements", ", ".join(c.lower() for c in f.categories) or "aucun", True))
+        p.append(("Établissements", ", ".join(c.lower() for c in f.categories) or "aucun"))
     if etablissements and tuple(f.statuts) != tuple(d.statuts):
-        p.append(("Statuts", ", ".join(s.lower() for s in f.statuts) or "aucun", True))
+        p.append(("Statuts", ", ".join(s.lower() for s in f.statuts) or "aucun"))
     return p

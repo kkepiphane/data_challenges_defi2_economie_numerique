@@ -1,4 +1,4 @@
-"""Chargement des tables de data_processed/ (sans dépendance Streamlit)."""
+"""Chargement des tables de data_processed/ (sans dépendance à l'interface)."""
 from __future__ import annotations
 
 import json

@@ -13,6 +13,7 @@ from .formatage import compact, entier, nombre
 
 CENTRE_TOGO = {"lat": 8.62, "lon": 0.95}
 STYLE_CARTE = "carto-positron"
+REMPLISSAGE = "rgba(67,56,202,0.06)"  # aire sous la série principale (indigo)
 
 
 def _base(fig: go.Figure, hauteur: int = 360, legende: bool = True, marges=(8, 8, 36, 8)) -> go.Figure:
@@ -48,13 +49,13 @@ def courbe_internet(d: pd.DataFrame, comparaison: pd.DataFrame | None = None, ha
     fig = go.Figure()
     fig.add_trace(go.Scatter(
         x=d.annee, y=d.valeur_pct, mode="lines+markers", name="Individus utilisant Internet (BM/UIT)",
-        line=dict(color=T.INK, width=2.25, shape="linear"),
-        marker=dict(size=6, color=T.INK, line=dict(color=T.SURFACE, width=1.5)),
-        fill="tozeroy", fillcolor="rgba(20,20,20,0.04)",
+        line=dict(color=T.PRIMAIRE, width=2.25, shape="linear"),
+        marker=dict(size=6, color=T.PRIMAIRE, line=dict(color=T.SURFACE, width=1.5)),
+        fill="tozeroy", fillcolor=REMPLISSAGE,
         customdata=np.c_[d.variation_pp.fillna(np.nan), d.phase],
         hovertemplate="<b>%{x}</b><br>Individus utilisant Internet : <b>%{y:.1f} %</b>"
                       "<br>Variation : %{customdata[0]:+.1f} pt<br>Phase : %{customdata[1]}"
-                      "<br><span style='color:#7D8A83'>Source : Banque mondiale (WDI/UIT)</span><extra></extra>"))
+                      "<br><span style='color:#718096'>Source : Banque mondiale (WDI/UIT)</span><extra></extra>"))
     if comparaison is not None and not comparaison.empty:
         for (lib, g), tiret in zip(comparaison.groupby("libelle", sort=False), ["solid", "dot"]):
             coul = T.INDIGO
@@ -62,7 +63,7 @@ def courbe_internet(d: pd.DataFrame, comparaison: pd.DataFrame | None = None, ha
                 x=g.annee, y=g.valeur, mode="lines+markers", name=lib, line=dict(color=coul, width=2, dash=tiret),
                 marker=dict(size=7, color=coul, line=dict(color=T.SURFACE, width=2)),
                 hovertemplate=f"<b>%{{x}}</b><br>{lib} : <b>%{{y:.1f}} %</b>"
-                              "<br><span style='color:#7D8A83'>Source : séries sectorielles 2013–2019</span><extra></extra>"))
+                              "<br><span style='color:#718096'>Source : séries sectorielles 2013–2019</span><extra></extra>"))
     if not d.empty:
         der = d.iloc[-1]
         fig.add_annotation(x=der.annee, y=der.valeur_pct, text=f"<b>{nombre(der.valeur_pct)} %</b><br>{int(der.annee)}",
@@ -104,7 +105,7 @@ def lignes(df: pd.DataFrame, x: str, y: str, groupe: str, couleurs: dict[str, st
             x=sub[x], y=sub[y], name=str(g), mode="lines+markers",
             line=dict(color=coul, width=2), marker=dict(size=7, color=coul, line=dict(color=T.SURFACE, width=2)),
             hovertemplate=f"<b>{g}</b> · %{{x}}<br>%{{y:{format_y}}} {unite}"
-                          + (f"<br><span style='color:#7D8A83'>{source}</span>" if source else "") + "<extra></extra>"))
+                          + (f"<br><span style='color:#718096'>{source}</span>" if source else "") + "<extra></extra>"))
         if etiquettes_fin and len(sub):
             v = sub[y].iloc[-1]
             txt = fmt_fin(v) if fmt_fin else (f"{nombre(v, 1)} {unite}".strip() if unite == "%" else compact(v))
@@ -120,7 +121,7 @@ def lignes(df: pd.DataFrame, x: str, y: str, groupe: str, couleurs: dict[str, st
     return fig
 
 
-def colonnes(x, y, couleur: str = T.INK_2, hauteur: int = 300, format_valeur=compact, nom: str = "",
+def colonnes(x, y, couleur: str = T.PRIMAIRE, hauteur: int = 300, format_valeur=compact, nom: str = "",
              unite_hover: str = "", source: str = "") -> go.Figure:
     x, y = list(x), list(y)
     fig = go.Figure(go.Bar(
@@ -128,7 +129,7 @@ def colonnes(x, y, couleur: str = T.INK_2, hauteur: int = 300, format_valeur=com
         text=[format_valeur(v) for v in y], textposition="outside", cliponaxis=False, constraintext="none",
         textfont=dict(color=T.INK_2, size=11),
         hovertemplate=f"<b>%{{x}}</b><br>{nom} : <b>%{{y:,.0f}} {unite_hover}</b>"
-                      + (f"<br><span style='color:#7D8A83'>{source}</span>" if source else "") + "<extra></extra>"))
+                      + (f"<br><span style='color:#718096'>{source}</span>" if source else "") + "<extra></extra>"))
     _base(fig, hauteur, legende=False, marges=(8, 8, 24, 8))
     fig.update_layout(bargap=_bargap(len(x), 900, 26))
     fig.update_xaxes(dtick=1, type="category")
@@ -157,7 +158,7 @@ def empile_technologies(df: pd.DataFrame, operateurs: list[str], hauteur: int = 
     return fig
 
 
-def multiples(df: pd.DataFrame, ordre: list[str], ncol: int = 4, hauteur: int = 380, couleur: str = T.INK) -> go.Figure:
+def multiples(df: pd.DataFrame, ordre: list[str], ncol: int = 4, hauteur: int = 380, couleur: str = T.PRIMAIRE) -> go.Figure:
     n = len(ordre)
     nrow = math.ceil(n / ncol)
     courts = [o.replace("Liaisons spécialisées Internet", "LS Internet").replace("Fibre optique (FTTH)", "Fibre (FTTH)") for o in ordre]
@@ -167,7 +168,7 @@ def multiples(df: pd.DataFrame, ordre: list[str], ncol: int = 4, hauteur: int = 
         g = df[df.libelle == lib].sort_values("annee")
         fig.add_trace(go.Scatter(x=g.annee, y=g.valeur, mode="lines+markers", line=dict(color=couleur, width=2),
                                  marker=dict(size=6, color=couleur, line=dict(color=T.SURFACE, width=1.5)),
-                                 fill="tozeroy", fillcolor="rgba(20,20,20,0.04)",
+                                 fill="tozeroy", fillcolor=REMPLISSAGE,
                                  hovertemplate=f"<b>{lib}</b> · %{{x}}<br>%{{y:,.0f}}<extra></extra>", showlegend=False),
                       row=r, col=c)
         if len(g):
@@ -181,9 +182,9 @@ def multiples(df: pd.DataFrame, ordre: list[str], ncol: int = 4, hauteur: int = 
     return fig
 
 
-def sparkline(x, y, couleur: str = T.INK, hauteur: int = 90) -> go.Figure:
+def sparkline(x, y, couleur: str = T.PRIMAIRE, hauteur: int = 90) -> go.Figure:
     fig = go.Figure(go.Scatter(x=list(x), y=list(y), mode="lines", line=dict(color=couleur, width=2),
-                               fill="tozeroy", fillcolor="rgba(20,20,20,0.04)",
+                               fill="tozeroy", fillcolor=REMPLISSAGE,
                                hovertemplate="%{x} : %{y:.1f} %<extra></extra>"))
     _base(fig, hauteur, legende=False, marges=(0, 0, 0, 0))
     fig.update_xaxes(visible=False)
@@ -304,7 +305,7 @@ def couche_points(fig: go.Figure, df: pd.DataFrame, nom: str, couleur: str, tail
 def couche_densite(fig: go.Figure, df: pd.DataFrame, rayon: int = 9) -> None:
     fig.add_trace(go.Densitymap(
         lat=df.lat, lon=df.lon, radius=rayon, name="Densité d'agents MM", showscale=False,
-        colorscale=[[0, "rgba(30,107,79,0)"], [0.2, "rgba(30,107,79,0.18)"], [0.55, "rgba(30,107,79,0.42)"], [1, "rgba(19,72,52,0.6)"]],
+        colorscale=[[0, "rgba(67,56,202,0)"], [0.2, "rgba(67,56,202,0.18)"], [0.55, "rgba(67,56,202,0.42)"], [1, "rgba(49,46,129,0.6)"]],
         hoverinfo="skip"))
 
 
@@ -314,7 +315,7 @@ def couche_densite(fig: go.Figure, df: pd.DataFrame, rayon: int = 9) -> None:
 def matrice(rangs: pd.DataFrame, textes: pd.DataFrame, hover: pd.DataFrame, hauteur: int | None = None) -> go.Figure:
     n = len(rangs)
     hauteur = hauteur or max(260, 26 * n + 90)
-    echelle = ["#F4F8F6", "#E1EBE6", "#CADAD2", "#B2C6BC", "#98AFA5"]
+    echelle = T.RAMPE_INDIGO[:5]
     fig = go.Figure(go.Heatmap(
         z=rangs.values, x=list(rangs.columns), y=list(rangs.index), zmin=0, zmax=1,
         colorscale=[[i / 4, c] for i, c in enumerate(echelle)], xgap=2, ygap=2,
