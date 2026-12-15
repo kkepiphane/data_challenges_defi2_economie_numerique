@@ -262,6 +262,9 @@ html.embed-mode .footer { display: none; }
   margin: 2px 2px -4px; }
 .kpi-group:not(:first-child) { margin-top: 4px; }
 .card .kpis { margin-bottom: 6px; }
+.kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.kpi-row .kpi-group { grid-column: 1 / -1; margin: 0 2px -4px; }
+.kpi[title] { cursor: help; }
 
 /* Constats */
 .insight-title { font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.35; }

@@ -148,10 +148,9 @@ def kpi(label: str, valeur: str, sous="", source: str = "", annee: str = "", uni
             html.Div([valeur, html.Span(unite, className="kpi-unit") if unite else None], className="kpi-value"),
             html.Div(label, className="kpi-label"),
             html.Div(sous, className="kpi-sub") if sous else None,
-            html.Div(pied, className="kpi-foot") if pied else None,
         ], className="kpi-text"),
         html.I(className=f"fa-solid {icone} kpi-icon", **{"aria-hidden": "true"}),
-    ], className=f"kpi kpi-{teinte}")
+    ], className=f"kpi kpi-{teinte}", title=pied or None)  # année et source au survol, comme une infobulle
 
 
 def kpis(cartes):
@@ -161,6 +160,11 @@ def kpis(cartes):
 def usecase(cartes, *rangees):
     """Gabarit des cas d'usage du géoportail : indicateurs empilés à gauche, analyses à droite."""
     return html.Div([kpis(cartes), html.Div(list(rangees), className="view-main")], className="view uc")
+
+
+def bandeau(cartes):
+    """Indicateurs en bandeau horizontal (quatre par ligne) au-dessus des analyses."""
+    return html.Div(cartes, className="kpis kpi-row")
 
 
 def grid(*cartes, cols: str = "grid-2"):

@@ -11,8 +11,8 @@ import plotly.graph_objects as go
 from dash import html
 
 from . import charts, config as C, indicators as I, recommandations as R, theme as T
-from .composants import (card, entete, export_button, graph, grid, html_table, kpi, kpis, note, source, table,
-                         usecase, vide)
+from .composants import (bandeau, card, entete, export_button, graph, grid, html_table, kpi, kpis, note, source,
+                         table, usecase, vide)
 from .contexte import contexte, geo, puces_filtres, table_territoriale, tables
 from .formatage import compact, entier, km, nombre, pct, pp
 from .series_meta import STATUT_QUALITE_LIBELLES
@@ -151,10 +151,9 @@ def vue_accueil(f: I.Filtres):
 
     corps = [
         entete(lede, puces_filtres(f, geo=True, operateur=True, etablissements=True)),
-        usecase(cartes, grid(carte, constats, cols="grid-3"), reg_card,
-                note(html.B("Limites. "), "Points de service : photographie 2021/22, sans évolution possible. Séries "
-                     "télécoms arrêtées en 2019. Une absence dans les données n'est pas une absence réelle. Détails : "
-                     "onglet Méthodologie et bouton « Détails »."))]
+        html.Div([bandeau(cartes), grid(carte, constats, cols="grid-3"), reg_card,
+                  note(html.B("Limites : "), "points de service relevés une seule fois (2021/22), séries télécoms "
+                       "arrêtées en 2019 — voir « Détails ».")], className="view")]
     return corps, exports
 
 
@@ -247,9 +246,8 @@ def vue_internet(f: I.Filtres, seuil: float = 0.25, tol: float = 0.1, comparer: 
                   tools=export_button(nom, tab))
 
     corps = [tete, usecase(cartes, courbe, grid(variations, episodes, cols="grid-3 g-2-1"), annuel,
-                           note(html.B("Lecture descriptive. "), "Aucune variable explicative ni ventilation territoriale "
-                                "de l'usage n'est disponible : les phases décrivent le rythme observé, sans en établir les "
-                                "causes." + (" Aucune valeur n'est publiée pour 2023." if a1 >= 2023 else "")))]
+                           note(html.B("Lecture descriptive : "), "les phases décrivent le rythme observé, pas ses causes."
+                                + (" Aucune valeur publiée pour 2023." if a1 >= 2023 else "")))]
     return corps, {nom: tab}
 
 
@@ -428,8 +426,7 @@ def vue_telecoms(f: I.Filtres, section: str = "Concurrence", famille: str | None
                    card("Valeurs sources", table(tab, {"Valeur": 2}, page_size=10, larges=("Libellé source",)),
                         tools=export_button(nom, tab))]
 
-    rangees.append(note(html.B("Opérateurs. "), "Togo Cellulaire et Togo Telecom correspondent à Togocom ; Atlantique "
-                        "Telecom à Moov. Producteur des séries non indiqué dans les fichiers."))
+    rangees.append(note(html.B("Opérateurs : "), "Togo Cellulaire et Togo Telecom = Togocom ; Atlantique Telecom = Moov."))
     return [tete, usecase(cartes, *rangees)], exports
 
 
@@ -606,9 +603,8 @@ def vue_services(f: I.Filtres, vue: str = "Réseau financier", couches=("Agents 
                    tools=export_button("etablissements_financiers_filtres", tf))
 
     corps = [tete, usecase(cartes, carte, grid(cat, opc, jours, cols="grid-3"), repart, lst,
-                           note(html.B("Rattachements. "), "Région, préfecture et commune sont celles déclarées dans la "
-                                "source (concordantes avec la position GPS pour 98,4 % des agents et 99,2 % des "
-                                "établissements)."))]
+                           note(html.B("Rattachements : "), "territoires déclarés dans la source, concordants avec le GPS "
+                                "pour 98,4 % des agents."))]
     return corps, exports
 
 
@@ -805,9 +801,8 @@ def vue_inclusion(f: I.Filtres, niveau_lib: str = "Préfecture", critere: str = 
 
     corps = [tete, usecase(cartes, grid(carte, classement, cols="grid-2"), matrice,
                            grid(distance, cantons, cols="grid-3 g-2-1"), tous,
-                           note(html.B("Absence dans les données ≠ absence réelle. "), "« Sans établissement » signifie "
-                                "qu'aucun établissement n'est recensé dans le fichier fourni. Le canton n'est pas utilisé "
-                                "comme dénominateur (appariement non fiable)."))]
+                           note(html.B("« Sans établissement » "), "= aucun établissement recensé dans le fichier fourni, "
+                                "pas forcément une absence réelle."))]
     return corps, exports
 
 
@@ -865,7 +860,6 @@ def vue_recommandations(f: I.Filtres, niveau_lib: str = "Commune", prio_sel=tupl
                          className="reco-row"),
                 html.Div([html.Span("Actions", className="k"), html.Ul([html.Li(a) for a in x.action_chiffree.split(" | ")])],
                          className="reco-row"),
-                html.Div([html.Span("Cible", className="k"), x.cible.replace(" | ", " ; ")], className="reco-row"),
             ], className="reco"))
         rangees.append(card("Territoires prioritaires", html.Div(fiches, className="reco-list"),
                             sub=f"Les {len(fiches)} premiers, par nombre de critères puis population."))
@@ -888,8 +882,8 @@ def vue_recommandations(f: I.Filtres, niveau_lib: str = "Commune", prio_sel=tupl
         else:
             rangees.append(criteres)
         tab = r[["priorite", "territoire", "prefecture", "region", "population", "criteres_libelles", "probleme",
-                 "indicateurs", "agents_manquants", "action", "impact", "sources"]].rename(columns={
-            "agents_manquants": "Agents à recruter", "priorite": "Priorité", "territoire": niveau_lib,
+                 "indicateurs", "agents_manquants", "action", "cible", "impact", "sources"]].rename(columns={
+            "agents_manquants": "Agents à recruter", "cible": "Cible", "priorite": "Priorité", "territoire": niveau_lib,
             "prefecture": "Préfecture", "region": "Région", "population": "Population",
             "criteres_libelles": "Critères remplis", "probleme": "Problème observé", "indicateurs": "Indicateurs",
             "action": "Action proposée", "impact": "Impact attendu", "sources": "Sources"})
@@ -899,15 +893,14 @@ def vue_recommandations(f: I.Filtres, niveau_lib: str = "Commune", prio_sel=tupl
         exports[nom] = tab
         rangees.append(card("Liste complète", table(tab.drop(columns=["Indicateurs", "Sources"]), page_size=8,
                                                     larges=("Problème observé", "Action proposée", "Critères remplis",
-                                                            "Impact attendu"), large_px=320),
+                                                            "Impact attendu", "Cible"), large_px=320),
                             source("Indicateurs détaillés et sources de chaque ligne : dans l'export CSV."),
                             aide="Sources : RGPH-5 2022, géoportail PRISE 2021/22, géoportail (extraction 01/2025).",
                             tools=export_button(nom, tab)))
     if r.empty:
         rangees.append(criteres)
-    rangees.append(note(html.B("Portée. "), "Les priorités reposent sur les points de service recensés. Ni la demande, ni "
-                        "l'usage réel du mobile money, ni la rentabilité ne sont mesurés : une vérification de terrain "
-                        "précède toute décision."))
+    rangees.append(note(html.B("Portée : "), "priorités fondées sur les points de service recensés ; une vérification de "
+                        "terrain précède toute décision."))
     return [tete, usecase(cartes, *rangees)], exports
 
 
