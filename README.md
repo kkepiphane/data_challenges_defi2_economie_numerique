@@ -33,37 +33,56 @@ L'application ne lit que `data_processed/` (versionné). Pour tout reconstruire 
 python -m src.pipeline    # data/ → data_processed/ : nettoyage, jointures, distances, 47 contrôles, dictionnaire
 python -m src.docs        # methodologie_et_limites.md (chiffres recalculés)
 python -m src.rapport     # outputs/rapport_inclusion_numerique_togo.pptx + figures
-python -m pytest          # valeurs de référence, 7 onglets × 12 combinaisons de filtres, réinitialisation, liens, exports
+python -m pytest          # valeurs de référence, toutes les combinaisons de filtres, cascade, liens, carte, top 10
 ```
 
 Le pipeline cherche les contours préfectoraux dans `../defi1/data/processed/prefectures.gpkg`, puis dans
 `data_defi1/prefectures.gpkg` (copie incluse dans l'archive). Sans eux, les cartes choroplèthes sont remplacées
 par un message explicite ; les cartes de points restent disponibles.
 
-## Onglets du tableau de bord
+## Page du tableau de bord
 
-| Onglet | Contenu |
+Une **page unique**, au gabarit des cas d'usage du géoportail (ex. « Implantation de forages »), tenant dans un écran :
+
+| Zone | Contenu |
 |---|---|
-| Accueil | Indicateurs avec année et source, carte des habitants par établissement, constats calculés, tableau régional |
-| Internet | Série 1990–2022, variations annuelles, phases (seuils réglables), épisodes, comparaison avec la pénétration par abonnements |
-| Télécoms | Concurrence (parts de marché, HHI), technologies 2G/3G/4G, Internet fixe et fibre, finances, explorateur d'indicateurs |
-| Services financiers | Carte multicouche (agents, établissements, population), vues réseau / opérateurs / densité, répartitions, listes et recherche |
-| Inclusion | Ratios par habitant (région, préfecture, commune), carte, classement, matrice des inégalités, éloignement, cantons |
-| Recommandations | Territoires ciblés par règles explicites (critères A–D), actions chiffrées, fiches, liste complète exportable |
-| Méthodologie | Sources, formules, jointures, 47 contrôles, journal de qualité, dictionnaire, champs absents, analyses impossibles |
+| Carte titre | Titre, ministère porteur (MESPTN), bouton **« Détails »** et bouton **plein écran** |
+| Filtres | Région, préfecture (en cascade) et opérateur mobile money ; « Toutes / Tous » par défaut |
+| Gauche | 4 indicateurs (agents mobile money, établissements financiers, communes sans établissement, usage d'Internet) et le **Top 10 des communes prioritaires**, indice coloré vert → rouge |
+| Centre | Usage d'Internet 2000–2022 ; distance des agents au premier établissement |
+| Droite | Carte des habitants par établissement financier (en rouge : aucun établissement), légende en encart, fond de plan au choix |
 
 Le bouton **« Détails »** ouvre la note du cas d'usage : contexte et objectifs, indicateurs clés, sources, principaux
-constats, recommandations, choix techniques et limites (chiffres recalculés au démarrage).
+constats, recommandations, choix techniques, limites et liste des notebooks (chiffres recalculés au démarrage).
+Le reste de l'analyse (télécommunications, répartitions, matrice des inégalités, recommandations détaillées,
+méthode et contrôles) est dans les **notebooks**.
 
-**Filtres globaux** (barre en haut, comme les sélecteurs du géoportail) : période, région → préfecture → commune (en
-cascade), opérateur, établissements, statut. Une liste vide signifie « tous » (pour les établissements : le périmètre
-par défaut, dépôt et crédit, en activité ou non renseignés). Chaque onglet a ses propres réglages (niveau, critère,
-vue, seuils…). **« Réinitialiser (n) »** remet les filtres globaux **et** ceux des onglets à leur valeur initiale ; il
-n'est actif que si un filtre diffère de son défaut. Chaque onglet rappelle les filtres qui s'y appliquent. Tous les
-tableaux sont exportables en CSV (séparateur « ; », virgule décimale).
+**Liens directs** : `?region=Savanes&prefecture=Kpendjal&operateur=Moov` ouvre la page déjà filtrée.
 
-**Liens directs** : `?vue=` ouvre un onglet (`accueil`, `internet`, `telecoms`, `services`, `inclusion`,
-`recommandations`, `methodologie`), éventuellement filtré : `?vue=inclusion&region=Savanes&prefecture=Kpendjal`.
+## Notebooks
+
+Le dossier `notebooks/` reproduit l'analyse pas à pas, en français, avec ses sorties ; une copie HTML de chacun est
+dans `notebooks/html/` (graphiques interactifs : plotly.js chargé depuis son CDN). Ils appellent les fonctions de
+`src/` (pipeline, indicateurs, recommandations, graphiques) et se terminent par une cellule qui vérifie que leurs
+chiffres sont identiques à ceux du tableau de bord.
+
+| Notebook | Contenu |
+|---|---|
+| `01_inventaire_et_qualite` | Sources, fichiers, variables, complétude, champs absents, 47 contrôles, anomalies |
+| `02_nettoyage_et_preparation` | Chaque transformation du pipeline (avant/après, justification) ; reconstruction complète vérifiée à l'identique |
+| `03_indicateurs` | Définitions et formules, calculs pas à pas, vérifications croisées |
+| `04_analyses_et_resultats` | Internet, télécommunications, points de service, cartes, inégalités, complémentarité |
+| `05_priorisation_et_recommandations` | Indice de sous-desserte, sensibilité aux pondérations et aux seuils, recommandations chiffrées |
+
+```bash
+pip install -r requirements.txt -r requirements-notebooks.txt
+cd notebooks
+jupyter nbconvert --to notebook --execute --inplace 0*.ipynb
+jupyter nbconvert --to html --output-dir html 0*.ipynb
+```
+
+Les dépendances Jupyter ne sont pas dans `requirements.txt` ni dans l'image Docker (`notebooks/` est exclu par
+`.dockerignore`).
 
 ## Charte graphique
 
@@ -73,8 +92,8 @@ tableaux de bord) et consigne du programme Data Challenge (« couleurs alignées
 - gabarit des cas d'usage du portail : carte titre (titre 22 px gras `#1A202C`, ministère porteur en sous-titre
   `#4A5568`, bouton **« Détails »** `#005566`), filtres en haut, **indicateurs sur cartes pastel avec icône**
   Font Awesome `#005566` empilés à gauche, analyses dans des cartes blanches arrondies (16 px) ;
-- fond `#F4F6F9`, police **Century Gothic** (Questrial ou URW Gothic si elle n'est pas installée), onglet actif vert
-  pâle `#DCFCE7` / `#14532D`, tableaux à en-têtes gras et lignes alternées `#F8F9FA`, espacement de 14 px ;
+- fond `#F4F6F9`, police **Century Gothic** (Questrial ou URW Gothic si elle n'est pas installée),
+  bouton plein écran carré, top 10 à en-têtes gras sur fond bleu très pâle `#E7F1FB`, tableaux à en-têtes gras et lignes alternées `#F8F9FA`, espacement de 14 px ;
 - pastels des indicateurs selon leur sens : bleu `#DBEAFE` (usage, abonnements), sarcelle `#D4F0EE` (couverture),
   vert `#D1E7DD` (progression), jaune `#FFF3CD` (montants, attention), rose `#F8D7DA` (déficit), gris `#E9ECEF`
   (calcul neutre), pêche `#FFE5CF` (horaires) ;
@@ -94,10 +113,10 @@ Technologie : Python (Dash / Plotly), servi par **gunicorn** via [wsgi.py](wsgi.
 - **Sous-chemin** (ex. `https://…/inclusion-numerique/`) : définir `DASH_URL_BASE_PATHNAME=/inclusion-numerique/`
   (ou `DASH_REQUESTS_PATHNAME_PREFIX` si le proxy retire le préfixe).
 - **Intégration dans le portail (iframe)** : même convention que le géoportail — `?header=false` masque la carte
-  titre (le portail affiche la sienne) ; les filtres restent visibles (ex. `…/?header=false&vue=inclusion`).
+  titre (le portail affiche la sienne) ; les filtres restent visibles (ex. `…/?header=false&region=Kara`).
 - L'image ne contient que l'application et `data_processed/`. Comme dans le défi 1, les cartes s'affichent sur fond
-  blanc avec les contours régionaux (sans internet) ; le fond CARTO sans libellés est une option de l'onglet
-  Services financiers (« Fond de plan (internet) »).
+  blanc avec les contours régionaux (sans internet) ; le fond CARTO sans libellés est une option de la carte
+  (« Fond de plan », internet requis).
 
 ## Structure
 
@@ -111,10 +130,10 @@ src/
   indicators.py         filtres, tables territoriales, rangs, phases (fonctions pures)
   recommandations.py    règles A–D
   contexte.py           données en cache et vues filtrées
-  layout.py             carte titre, barre de filtres, onglets et leurs réglages
-  callbacks.py          cascade des filtres, réinitialisation, liens directs, rendu des onglets, exports
-  vues.py               contenu des sept onglets (filtres → composants)
-  composants.py         cartes, indicateurs, tableaux
+  layout.py             page unique : carte titre, filtres, grille 3 colonnes
+  callbacks.py          cascade des filtres, liens directs, contenu, plein écran, note « Détails »
+  page.py               contenu de la page (filtres → indicateurs, top 10, graphiques, carte)
+  composants.py         cartes, indicateurs, graphiques
   documentation.py      note « Détails »
   charts.py · theme.py  graphiques Plotly et jetons de couleur
   figures.py · rapport.py   cartes matplotlib et deck python-pptx
@@ -124,6 +143,7 @@ data/                   sources (lecture seule)
 data_processed/         tables nettoyées, géométries, contrôles
 data_defi1/             contours préfectoraux du Défi 1 (archive uniquement)
 tests/                  tests du tableau de bord (pytest)
+notebooks/              5 notebooks exécutés (+ html/) ; dépendances : requirements-notebooks.txt
 ```
 
 ## Documents

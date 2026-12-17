@@ -47,7 +47,7 @@ def dictionnaire_sources() -> pd.DataFrame:
                 "fichier": nom, "colonne": col, "type": _type(s),
                 "lignes": len(s), "non_nuls": int(s.notna().sum()),
                 "taux_manquant_pct": round(100 * s.isna().mean(), 2),
-                "taux_non_informatif_pct": round(100 * txt.isin(NON_INFORMATIF).sum() / len(s), 2) if s.dtype == object else 0.0,
+                "taux_non_informatif_pct": round(100 * txt.isin(NON_INFORMATIF).sum() / len(s), 2) if s.dtype == object or pd.api.types.is_string_dtype(s) else 0.0,
                 "valeurs_distinctes": int(s.nunique()),
                 "min": s.min() if s.dtype.kind in "iuf" else "", "max": s.max() if s.dtype.kind in "iuf" else "",
                 "exemples": _exemples(s),

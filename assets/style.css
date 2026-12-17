@@ -359,3 +359,61 @@ html.embed-mode .footer { display: none; }
 @media print {
   .filterbar, .tabs-wrap, .controls, .card-tools, .btn-details { display: none; }
 }
+
+/* ── Page unique (gabarit « Implantation de forages » du portail) ─────────────────── */
+.hero-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.btn.btn-square { width: 42px; height: 42px; padding: 0; font-size: 16px; color: var(--ink-2); border-color: var(--line-2);
+  border-radius: 8px; background: var(--surface); }
+.btn.btn-square:hover { color: var(--teal); border-color: var(--teal); }
+.filterbar .filter { flex: 0 1 300px; }
+.filterbar .filter > label { font-size: 14px; }
+.page-grid { display: grid; grid-template-columns: minmax(0, 26fr) minmax(0, 40fr) minmax(0, 34fr); gap: 14px;
+  align-items: stretch; }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.col > .load, .col .load { min-width: 0; }
+.col-gauche .kpis { display: flex; flex-direction: column; gap: 14px; }
+.col-gauche .kpi { padding: 9px 16px; }
+.col-gauche .kpi-value { font-size: 21px; }
+.load.top-wrap { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.load.top-wrap > div, #top { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.top-card { flex: 1 1 auto; min-height: 260px; }
+.top-card .dash-table-container { flex: 1 1 auto; min-height: 0; }
+.chart-card { flex: 1 1 0; }
+.chart-card .card-head { margin-bottom: 2px; }
+.col-droite .map-card { flex: 1 1 auto; padding-bottom: 12px; }
+.map-head { align-items: center; }
+.map-head .card-title h2 { font-size: 16px; }
+.map-graph { width: 100%; }
+.card h2 { font-size: 16px; }
+
+.chart-card > .dash-graph, .chart-card .dash-graph.fill { flex: 1 1 auto; min-height: 220px; }
+.load.chart-wrap, .load.chart-wrap > div, #distance { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
+.load.map-wrap, .load.map-wrap > div, #carte { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.map-card .dash-graph.fill { flex: 1 1 auto; min-height: 460px; }
+@media (min-width: 1181px) {
+  .page-grid { height: max(640px, calc(100vh - 236px)); }
+  .col { min-height: 0; }
+}
+@media (max-width: 1180px) {
+  .page-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .col-droite { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .page-grid { grid-template-columns: minmax(0, 1fr); }
+  .filterbar .filter { flex: 1 1 100%; }
+  .top-card { min-height: 0; }
+}
+#distance > .card, #top > .card, #carte > * { flex: 1 1 auto; }
+/* dcc.Loading ajoute un conteneur vide pour l'indicateur de chargement : il ne doit pas prendre de place */
+.load > div:empty { display: none; }
+/* Colonnes empilées (tablette, mobile) : hauteurs fixes, plus de partage de la hauteur de l'écran */
+@media (max-width: 1180px) {
+  .load.chart-wrap, .load.chart-wrap > div, #distance, .load.map-wrap, .load.map-wrap > div, #carte,
+  .load.top-wrap, .load.top-wrap > div, #top, .chart-card, .col-droite .map-card { flex: 0 0 auto; }
+  .chart-card .dash-graph.fill { height: 300px !important; min-height: 0; }
+  .map-card .dash-graph.fill { height: 560px !important; min-height: 0; }
+  .top-card .dash-table-container { max-height: 420px; }
+}
+@media (max-width: 760px) {
+  .map-card .dash-graph.fill { height: 480px !important; }
+}

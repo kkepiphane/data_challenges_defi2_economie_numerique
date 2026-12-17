@@ -10,3 +10,5 @@ captures
 *.pptx
 data
 tests
+notebooks
+requirements-notebooks.txt

@@ -14,6 +14,14 @@ from . import recommandations as R
 from .contexte import contexte
 from .formatage import entier, nombre, pct
 
+NOTEBOOKS = [
+    ("01_inventaire_et_qualite", "sources, fichiers, variables, complétude, contrôles de qualité et anomalies"),
+    ("02_nettoyage_et_preparation", "chaque transformation du pipeline, tableaux avant/après et justification"),
+    ("03_indicateurs", "définition et formule de chaque indicateur, calcul pas à pas, vérifications croisées"),
+    ("04_analyses_et_resultats", "usage d'Internet, télécommunications, points de service, inégalités territoriales"),
+    ("05_priorisation_et_recommandations", "indice de sous-desserte, sensibilité des seuils, recommandations chiffrées"),
+]
+
 INDICATEURS_CLES = ["hab_par_agent", "hab_par_etab", "agents_par_etab", "dist_mediane_km", "part_eloignes_pct", "score",
                     "hhi", "variation_pp", "tcam"]
 
@@ -94,7 +102,7 @@ def documentation():
             ("Complémentarité", f"{nombre(comp['dens_sans'])} agents pour 10 000 habitants dans les communes sans "
                                 f"établissement contre {nombre(comp['dens_avec'])} ailleurs : le mobile money complète l'offre "
                                 "formelle plus qu'il ne la remplace (lecture descriptive)."),
-        ]), html.P("Les valeurs exactes sont affichées et recalculées dans chaque onglet, selon les filtres.", className="muted")),
+        ]), html.P("Les valeurs de la page sont recalculées selon les filtres ; le détail figure dans le notebook 04.", className="muted")),
         _section("Recommandations et perspectives", html.Ul([
             html.Li(f"{len(rc)} communes ciblées par règles explicites, dont {len(p1)} en priorité 1 ; écart à la référence "
                     f"nationale : {entier(rc.agents_manquants.sum())} agents mobile money à recruter et "
@@ -105,15 +113,15 @@ def documentation():
             html.Li("Proposer ouverture de compte, épargne et crédit mobiles via les agents (partenariats IMF–opérateurs) là "
                     "où l'établissement le plus proche est loin."),
             html.Li("Publier les champs absents (guichets, transactions, dates de collecte) et des séries télécoms après 2019."),
-        ]), html.P("Liste complète, filtrable et exportable : onglet « Recommandations ».", className="muted")),
+        ]), html.P("Liste complète par commune et par préfecture, avec actions chiffrées : notebook 05.", className="muted")),
         _section("Choix techniques", _items([
             ("Technologie", "Python 3 — Dash et Plotly pour l'interface et les graphiques, pandas pour le traitement, "
                             "GeoPandas et scikit-learn pour la préparation ; aucune solution propriétaire."),
             ("Reproductibilité", f"les fichiers sources ne sont jamais modifiés ; python -m src.pipeline régénère "
                                  f"data_processed/ et {len(ctrl)} contrôles automatiques ({(ctrl.resultat == 'OK').sum()} "
-                                 "conformes, écarts documentés dans l'onglet Méthodologie)."),
-            ("Interactivité", "filtres croisés (période, région, préfecture, commune, opérateur, établissements, statut), "
-                              "réglages propres à chaque onglet, bouton Réinitialiser, liens directs (?vue=), exports CSV."),
+                                 "conformes, écarts documentés dans le notebook 01)."),
+            ("Interactivité", "page unique au gabarit du géoportail : filtres région, préfecture et opérateur, carte avec "
+                              "fond de plan au choix, plein écran, liens directs (?region=, ?prefecture=, ?operateur=)."),
             ("Charte", "gabarit et habillage du géoportail (cartes indicateurs pastel, bouton Détails #005566, police "
                        "Century Gothic) ; thématique Économie numérique : l'indigo porte les données (série principale, "
                        "cartes), le rouge du portail signale les territoires sans établissement."),
@@ -125,6 +133,10 @@ def documentation():
             html.Li("Usage d'Internet national uniquement ; séries télécoms arrêtées en 2019 ; ARPU d'unité incohérente exclu."),
             html.Li("Aucune donnée de transactions, de détention de comptes ni de couverture réseau par territoire."),
         ])),
+        _section("Notebooks", html.P(
+            "L'analyse complète est reproduite pas à pas dans des notebooks Jupyter exécutés (dossier notebooks/, copie "
+            "HTML dans notebooks/html/). Ils appellent les mêmes fonctions que le tableau de bord et vérifient que leurs "
+            "chiffres sont identiques :"), html.Ul([html.Li([html.B(f"{n} : "), d]) for n, d in NOTEBOOKS])),
     ]
 
 

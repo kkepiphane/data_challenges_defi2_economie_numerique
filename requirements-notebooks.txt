@@ -1,0 +1,7 @@
+# Notebooks d'analyse (notebooks/) : dépendances du tableau de bord et de la préparation, plus Jupyter.
+#   pip install -r requirements.txt -r requirements-notebooks.txt
+jupyter>=1.0
+nbconvert>=7.0
+nbformat>=5.9
+ipykernel>=6.29
+matplotlib>=3.8
