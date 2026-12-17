@@ -76,7 +76,7 @@ aucun n'est saisi à la main.
 | tcam | Taux de croissance annuel moyen = (valeur finale ÷ valeur initiale)^(1 / nombre d'années) − 1 |
 
 Périmètre par défaut : établissements de **dépôt et de crédit** (banques, micro-finance, mutuelles), statuts « en activité » et
-« non renseigné » ; tous les agents (y compris opérateur non renseigné). Tous ces choix sont modifiables dans la barre latérale.
+« non renseigné » ; tous les agents (y compris opérateur non renseigné). Tous ces choix sont modifiables dans la barre de filtres.
 
 **Phases de l'usage d'Internet** : recul si variation < −0,25 pt ; stagnation si |variation| ≤ 0,25 pt ; accélération si
 variation > variation précédente + 0,1 pt ; rythme constant si l'écart à la variation précédente ≤ 0,1 pt ; sinon progression
@@ -178,8 +178,9 @@ calcule la corrélation de rang de Spearman entre les deux densités, sur toutes
 | Télécoms | ARPU cohérent avec l'unité déclarée (FCFA) | ÉCART | ARPU 2019 = 2.56e+13 FCFA > CA 2019 = 1.85e+11 FCFA → série exclue des graphiques |
 | Télécoms | Unité des taux de pénétration Internet | ÉCART | unité source « Nombre » alors que le libellé indique (%) : valeurs conservées, unité affichée % |
 
-Tests applicatifs : `python tests/test_app.py` exécute les 7 pages pour 12 combinaisons de filtres extrêmes
-(sélection vide, préfecture sans établissement, commune fusionnée, période hors séries…) — 84 exécutions sans erreur.
+Tests applicatifs : `python -m pytest` exécute les 7 onglets pour 12 combinaisons de filtres extrêmes
+(sélection vide, préfecture sans établissement, commune fusionnée, période hors séries…) et vérifie la réinitialisation,
+les liens directs, les exports et les valeurs de référence.
 
 ## 8. Limites et analyses impossibles
 

@@ -616,7 +616,7 @@ def construire() -> Path:
                                        f"{entier(rc.agents_manquants.sum())} agents et {rc.criteres.str.contains('A').sum()} points formels.", {})]],
           taille=12, couleur=INK2, ancre=MSO_ANCHOR.MIDDLE)
     pied(sl, f"RGPH-5 2022 · PRISE 2021/22 · géoportail 01/2025. Liste complète ({len(rc)} communes, {len(rp)} préfectures) : "
-             "tableau de bord, page Recommandations.", 9)
+             "notebook 05_priorisation_et_recommandations.", 9)
     notes(sl, f"Critères : A établissements = 0 et agents > 0 ; B habitants/agent > 2 × référence nationale ({entier(nat['hab_par_agent'])}) ; "
               "C distance médiane > 10 km ; D établissements > 0 et ≥ 50 % des agents à > 5 km. Agents à recruter = "
               "arrondi supérieur de (population ÷ référence nationale) − agents recensés ; « la moyenne nationale en donnerait N » = "
@@ -674,11 +674,37 @@ def construire() -> Path:
     for j in range(2):
         texte(sl, 0.85 + j * 5.95, 5.9, 5.7, 0.9, [[("—  ", {"couleur": OR, "gras": True}), (l, {})] for l in lim[2 * j:2 * j + 2]],
               taille=11.5, couleur=INK, espace_apres=4)
-    pied(sl, "ensemble des fichiers de data/ ; méthode : methodologie_et_limites.md. Tableau de bord interactif : python app.py.", 10)
+    pied(sl, "ensemble des fichiers de data/ ; méthode : methodologie_et_limites.md et notebooks/. Tableau de bord : diapositive 11.", 10)
     notes(sl, "Communes équipées réparties en terciles d'établissements pour 100 000 hab. ; densité d'agents = agents ÷ population du "
               "groupe × 10 000. ρ = corrélation de Spearman entre agents pour 10 000 hab. et établissements pour 100 000 hab. ; "
               "hors Grand Lomé = sans les préfectures du Golfe et d'Agoè-Nyivé. Télédensité = abonnements (et non personnes), "
               "multi-SIM possible. Lecture descriptive : les données ne permettent aucune conclusion causale.")
+
+    # ---------------------------------------------------------------- 11. Outils livrés
+    sl = prs.slides.add_slide(vierge)
+    entete(sl, 11, "Outils livrés", "Un tableau de bord au gabarit du géoportail, cinq notebooks reproductibles",
+           "Les mêmes fonctions calculent la page, les notebooks et ce rapport : les chiffres sont identiques.")
+    capture = C.ROOT / "captures" / "page_1440.png"
+    image(sl, capture, 0.6, 2.15, w=6.85)
+    texte(sl, 0.6, 6.5, 6.85, 0.45, "Page unique (1440 px) : indicateurs et top 10 des communes prioritaires, usage d'Internet, "
+          "distance aux établissements, carte ; filtres région, préfecture, opérateur.", taille=10, couleur=MUTED)
+    texte(sl, 7.9, 2.2, 4.8, 0.3, "Tableau de bord (Python, Dash, Plotly)", taille=13, gras=True)
+    texte(sl, 7.9, 2.55, 4.8, 1.4, [[("—  ", {"couleur": VERT, "gras": True}), (l, {})] for l in [
+        "Charte du géoportail : carte titre, bouton « Détails », indicateurs pastel, plein écran.",
+        "Note « Détails » : contexte, indicateurs, sources, constats, recommandations, méthode.",
+        "Mise en ligne : image Docker (gunicorn, port 8050) ; intégration ?header=false."]],
+        taille=11, couleur=INK, espace_apres=4)
+    texte(sl, 7.9, 4.1, 4.8, 0.3, "Notebooks Jupyter exécutés (notebooks/)", taille=13, gras=True)
+    nbs = [("01", "Inventaire et qualité"), ("02", "Nettoyage et préparation"), ("03", "Indicateurs"),
+           ("04", "Analyses et résultats"), ("05", "Priorisation et recommandations")]
+    for i, (n, lib) in enumerate(nbs):
+        y = 4.5 + i * 0.42
+        pastille(sl, 7.9, y, 0.32, VERT_F, n, taille=9)
+        texte(sl, 8.35, y, 4.3, 0.32, lib, taille=11.5, couleur=INK, ancre=MSO_ANCHOR.MIDDLE)
+    pied(sl, "tableau de bord (python app.py ou image Docker) ; notebooks/ et notebooks/html/ ; README.md.", 11)
+    notes(sl, "Chaque notebook appelle les fonctions de src/ (pipeline, indicateurs, recommandations) et se termine par une "
+              "vérification : ses chiffres sont comparés à ceux du tableau de bord. Le notebook 02 rejoue le pipeline complet "
+              "et vérifie que les tables reproduites sont identiques à celles utilisées par la page.")
 
     C.OUTPUTS_DIR.mkdir(exist_ok=True)
     prs.save(SORTIE)
