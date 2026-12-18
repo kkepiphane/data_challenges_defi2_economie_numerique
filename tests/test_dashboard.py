@@ -153,7 +153,17 @@ def test_mise_en_page():
         assert f"'{i}'" in layout, i
     assert "'tabs'" not in layout  # page unique : plus d'onglets
     assert "Notebooks" in " ".join(textes(APP.layout))
-    assert "MESPTN" in " ".join(textes(APP.layout))
+    tout = " ".join(textes(APP.layout))
+    assert "Ministère" not in tout and "MESPTN" not in tout  # l'entité est ajoutée par le Lab
+    assert "© République Togolaise" in tout and "Décembre 2026" in tout and "Les 4 indicateurs de la page" in tout
+
+
+def test_cartes_indicateurs_sobres():
+    """La carte n'affiche que la valeur et le nom ; la précision passe dans l'infobulle."""
+    cartes = classes(cb("kpis.children")(None, None, None)[0], "kpi")
+    assert all(not classes(k, "kpi-sub") for k in cartes)
+    titres = {textes(classes(k, "kpi-label"))[0]: k.title for k in cartes}
+    assert "409 hab. par agent" in titres["Agents mobile money"].replace("\u202f", " ")
 
 
 if __name__ == "__main__":

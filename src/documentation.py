@@ -70,6 +70,21 @@ def documentation():
                 html.Li("repérer les territoires où le mobile money est le seul point d'accès et prioriser l'action, avec "
                         "des recommandations chiffrées et traçables."),
             ])),
+        _section("Les 4 indicateurs de la page", html.Table([
+            html.Thead(html.Tr([html.Th("Indicateur"), html.Th("Ce que montre la carte"), html.Th("Portée")])),
+            html.Tbody([html.Tr([html.Td(a, className="strong"), html.Td(b), html.Td(c)]) for a, b, c in [
+                ("Agents mobile money", f"Nombre d'agents géolocalisés (PRISE 2021/22) ; au niveau national, "
+                 f"{entier(nat['hab_par_agent'])} habitants par agent.", "Suit les trois filtres"),
+                ("Établissements financiers", f"Établissements de dépôt et de crédit recensés (banques, micro-finance, "
+                 f"mutuelles ; géoportail 01/2025) ; au niveau national, {entier(nat['hab_par_etab'])} habitants par "
+                 "établissement.", "Suit les filtres région et préfecture"),
+                ("Communes sans établissement", f"Communes qui ont des agents mobile money mais aucun établissement recensé, "
+                 f"sur le nombre de communes de la sélection ; au niveau national, {len(mm)} communes et "
+                 f"{entier(mm.population.sum())} habitants (RGPH-5 2022).", "Suit les trois filtres"),
+                ("Usage d'Internet", f"Part de la population utilisant Internet en {int(bm.valeur_pct.dropna().index[-1])} "
+                 "(Banque mondiale, donnée UIT).", "Nationale : ne suit pas les filtres"),
+            ]]),
+        ], className="tbl"), html.P("Le détail de chaque carte s'affiche aussi au survol.", className="muted")),
         _section("Indicateurs clés retenus", html.Table([
             html.Thead(html.Tr([html.Th("Indicateur"), html.Th("Calcul")])),
             html.Tbody([html.Tr([html.Td(I.LIBELLES.get(c, {"hhi": "Indice HHI", "variation_pp": "Variation annuelle",

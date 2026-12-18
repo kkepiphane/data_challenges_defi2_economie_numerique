@@ -53,7 +53,7 @@ h1, h2, h3, h4 { color: var(--ink); }
 
 /* ── Structure ─────────────────────────────────────────────────────────────────────── */
 .shell { min-height: 100vh; }
-.main { padding: 20px 24px 28px; min-width: 0; max-width: 1680px; margin: 0 auto; width: 100%; overflow-x: clip; }
+.main { padding: 20px 24px 20px; min-width: 0; max-width: 1680px; margin: 0 auto; width: 100%; overflow-x: clip; }
 
 /* ── En-tête (carte titre du portail) ──────────────────────────────────────────────── */
 .hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
@@ -317,7 +317,9 @@ html.embed-mode .footer { display: none; }
 .reco-row .k { display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
   color: var(--muted); }
 
-.footer { margin-top: 18px; font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px; }
+/* Pied de page du portail : fond blanc, filet #DEE2E6, texte #869099, toute la largeur */
+.portal-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  width: 100%; padding: 16px 24px; background: #FFFFFF; border-top: 1px solid #DEE2E6; color: #869099; font-size: 14px; }
 
 /* Graphiques */
 .js-plotly-plot .plotly .modebar { top: 2px !important; }
@@ -391,7 +393,7 @@ html.embed-mode .footer { display: none; }
 .load.map-wrap, .load.map-wrap > div, #carte { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 .map-card .dash-graph.fill { flex: 1 1 auto; min-height: 460px; }
 @media (min-width: 1181px) {
-  .page-grid { height: max(640px, calc(100vh - 236px)); }
+  .page-grid { height: max(600px, calc(100vh - 280px)); }
   .col { min-height: 0; }
 }
 @media (max-width: 1180px) {

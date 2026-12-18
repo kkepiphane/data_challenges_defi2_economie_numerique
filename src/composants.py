@@ -99,7 +99,7 @@ def kpi(label: str, valeur: str, sous="", source: str = "", annee: str = "", uni
         html.Div([
             html.Div([valeur, html.Span(unite, className="kpi-unit") if unite else None], className="kpi-value"),
             html.Div(label, className="kpi-label"),
-            html.Div(sous, className="kpi-sub") if sous else None,
         ], className="kpi-text"),
         html.I(className=f"fa-solid {icone} kpi-icon", **{"aria-hidden": "true"}),
-    ], className=f"kpi kpi-{teinte}", title=pied or None)  # année et source au survol, comme une infobulle
+    ], className=f"kpi kpi-{teinte}", title=" · ".join(x for x in [sous, pied] if x) or None)
+    # La carte n'affiche que la valeur et le nom ; précision, année et source sont dans l'infobulle et la note « Détails »

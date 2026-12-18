@@ -46,13 +46,14 @@ Une **page unique**, au gabarit des cas d'usage du géoportail (ex. « Implantat
 
 | Zone | Contenu |
 |---|---|
-| Carte titre | Titre, ministère porteur (MESPTN), bouton **« Détails »** et bouton **plein écran** |
+| Carte titre | Titre (l'entité porteuse est ajoutée par le Lab), bouton **« Détails »** et bouton **plein écran** |
 | Filtres | Région, préfecture (en cascade) et opérateur mobile money ; « Toutes / Tous » par défaut |
-| Gauche | 4 indicateurs (agents mobile money, établissements financiers, communes sans établissement, usage d'Internet) et le **Top 10 des communes prioritaires**, indice coloré vert → rouge |
+| Gauche | 4 indicateurs, valeur et nom seulement, précision au survol (agents mobile money, établissements financiers, communes sans établissement, usage d'Internet) et le **Top 10 des communes prioritaires**, indice coloré vert → rouge |
 | Centre | Usage d'Internet 2000–2022 ; distance des agents au premier établissement |
 | Droite | Carte des habitants par établissement financier (en rouge : aucun établissement), légende en encart, fond de plan au choix |
+| Pied de page | « © République Togolaise » et date de mise à jour, comme le portail ; masqué avec `?header=false` |
 
-Le bouton **« Détails »** ouvre la note du cas d'usage : contexte et objectifs, indicateurs clés, sources, principaux
+Le bouton **« Détails »** ouvre la note du cas d'usage : contexte et objectifs, les 4 indicateurs de la page, indicateurs clés, sources, principaux
 constats, recommandations, choix techniques, limites et liste des notebooks (chiffres recalculés au démarrage).
 Le reste de l'analyse (télécommunications, répartitions, matrice des inégalités, recommandations détaillées,
 méthode et contrôles) est dans les **notebooks**.
@@ -89,8 +90,8 @@ Les dépendances Jupyter ne sont pas dans `requirements.txt` ni dans l'image Doc
 Reprise du géoportail [analyse.geoportail.gouv.tg](https://analyse.geoportail.gouv.tg) (valeurs relevées sur ses
 tableaux de bord) et consigne du programme Data Challenge (« couleurs alignées avec la thématique ») :
 
-- gabarit des cas d'usage du portail : carte titre (titre 22 px gras `#1A202C`, ministère porteur en sous-titre
-  `#4A5568`, bouton **« Détails »** `#005566`), filtres en haut, **indicateurs sur cartes pastel avec icône**
+- gabarit des cas d'usage du portail : carte titre (titre 22 px gras `#1A202C`, sans sous-titre d'entité,
+  bouton **« Détails »** `#005566`), pied de page du portail (fond blanc, filet `#DEE2E6`, texte `#869099`), filtres en haut, **indicateurs sur cartes pastel avec icône**
   Font Awesome `#005566` empilés à gauche, analyses dans des cartes blanches arrondies (16 px) ;
 - fond `#F4F6F9`, police **Century Gothic** (Questrial ou URW Gothic si elle n'est pas installée),
   bouton plein écran carré, top 10 à en-têtes gras sur fond bleu très pâle `#E7F1FB`, tableaux à en-têtes gras et lignes alternées `#F8F9FA`, espacement de 14 px ;

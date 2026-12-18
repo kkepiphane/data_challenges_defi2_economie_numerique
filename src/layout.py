@@ -15,7 +15,7 @@ from .documentation import details_modal
 from .page import OPERATEURS_FILTRE, graphe_internet, titre_carte
 
 TITRE = "Inclusion numérique et financière"
-SOUS_TITRE = "Ministère de l'Efficacité du Service Public et de la Transformation Numérique (MESPTN)"
+MISE_A_JOUR = "Décembre 2026"
 
 
 def geo_options():
@@ -52,7 +52,7 @@ def build_layout():
         html.Main([
             html.Header([
                 html.Img(src=get_asset_url("armoiries.png"), alt="Armoiries de la République togolaise", className="hero-logo"),
-                html.Div([html.H1(TITRE), html.P(SOUS_TITRE, className="hero-sub")], className="hero-text"),
+                html.Div([html.H1(TITRE)], className="hero-text"),  # l'entité porteuse est ajoutée par le Lab
                 html.Div([
                     html.Button([html.I(className="fa-solid fa-circle-info"), "Détails"], id="details-open",
                                 className="btn btn-details", n_clicks=0, title="Contexte, indicateurs, sources, méthode et notebooks"),
@@ -71,10 +71,9 @@ def build_layout():
                 ], className="card-head map-head"), charger("carte", "map-wrap"), className="map-card")],
                     className="col col-droite"),
             ], className="page-grid"),
-            html.Footer("Sources : géoportail national du Togo (PRISE 2021/22, établissements 01/2025), RGPH-5 2022 "
-                        "(INSEED), Banque mondiale (WDI/UIT), contours COD-AB OCHA. Analyses complètes : notebooks/ "
-                        "et bouton « Détails ».", className="footer"),
         ], className="main"),
+        # Pied de page du portail (bs4Dash) : mention à gauche, date de mise à jour à droite ; sources dans « Détails »
+        html.Footer([html.Span("© République Togolaise"), html.Span(MISE_A_JOUR)], className="footer portal-footer"),
         dcc.Location(id="url", refresh=False),
         details_modal(),
     ], className="shell")
